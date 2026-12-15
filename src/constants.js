@@ -14,14 +14,12 @@ export const IS_PRODUCTION = true;//!__DEV__;
 // (or at all) for other white-label clients.
 export const CHARITY_MERCHANT_IDS = [165105, 164127, 165389, 165103, 164585, 165104];
 
-// --- GlobalTix ticketing partner API credentials ---
+// --- GlobalTix ticketing partner login ---
+// Only the usernames live in the app. The agent ID and API key are kept in the
+// backend proxy's config and added there, so they never ship in the bundle.
 export const GLOBALTIX_USERNAME = "r014361-api@globaltix.com";
-export const GLOBALTIX_AGENT = "R014361";
-export const GLOBALTIX_API_KEY = "be67d9255f3e6e94db4fb16d5c092a405452761a87dbf3f5761cf21fce3e958b";
 
 export const GLOBALTIX_PROD_USERNAME = "r018744-api@globaltix.com";
-export const GLOBALTIX_PROD_AGENT = "R018744";
-export const GLOBALTIX_PROD_API_KEY = "ef29b0de4d493086cdd7051917c54ef9d8b197b670e8ea19d0196d2494b7366d";
 
 // --- End-to-end API payload encryption, protocol v1 ---
 // Backend contract (envelope schema, algorithms, rid/kid/clock-skew policy,

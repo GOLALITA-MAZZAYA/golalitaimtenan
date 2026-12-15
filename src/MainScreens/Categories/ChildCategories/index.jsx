@@ -308,11 +308,6 @@ const ChildCategories = ({ navigation }) => {
   const shouldShowEventsTickets =
     globalHasEventsTicketsCategory && parentCategoryData?.x_country_code;
 
-  // TEMP [EventsTickets] debug — remove after diagnosing live.
-  console.log(
-    `[EventsTickets] country screen: type=${categoriesType} parent=${parentCategoryId} cc=${countryCode || 'NONE'} parentCount=${Array.isArray(parentCategories) ? parentCategories.length : 'null'} hasCategory=${globalHasEventsTicketsCategory} show=${Boolean(shouldShowEventsTickets)}`,
-  );
-
   let categoriesWithEventsTickets = filteredChildCategories;
 
   if (shouldShowEventsTickets) {

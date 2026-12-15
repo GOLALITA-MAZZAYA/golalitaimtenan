@@ -8,7 +8,6 @@ import { setIsAuthorized } from '../redux/auth/auth-actions';
 import { getMerchantsPointRate, getUserLoayltyPoints } from '../redux/loyalty/loyalty-thunks';
 import { checkIfTokenIsValid } from '../api/auth';
 import { resetImageCacheDate } from '../api/asyncStorage';
-import { initializeGlobalTixToken } from '../redux/globalTix/globalTix-api';
 import { initializeAppSslPinning } from '../api/ssl';
 import { e2eSelfTest } from '../utils/e2ee';
 import { requestLocationPermission } from '../helpers';
@@ -95,15 +94,15 @@ export const useAppStartup = ({ user, isAuthorized }) => {
     })();
   }, [isReady, i18n]);
 
-  // Auth/token init — runs once isReady. The GlobalTix token, the main app
-  // token check, and the logged-out flag read are all independent, so they
-  // run in parallel instead of as three sequential awaits.
+  // Auth/token init — runs once isReady. The main app token check and the
+  // logged-out flag read are independent, so they run in parallel.
+  // No GlobalTix token here: each GlobalTix call fetches one on demand
+  // (getAuthHeaders), so launches don't contact GlobalTix at all.
   useEffect(() => {
     if (!isReady) return;
 
     (async () => {
-      const [, tokenValidationResult, isLoggedOut] = await Promise.all([
-        initializeGlobalTixToken(),
+      const [tokenValidationResult, isLoggedOut] = await Promise.all([
         checkIfTokenIsValid(),
         AsyncStorage.getItem('isUserLoggedOut'),
       ]);

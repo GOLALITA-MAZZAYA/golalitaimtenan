@@ -65,25 +65,46 @@ const GlobalTix = ({ navigation, route }) => {
   const [searchText, setSearchText] = useState('');
   const searchDebounce = useRef(null);
 
+  // The navigation filters object last applied and loaded. The mount effect and
+  // the focus effect below both fire when the screen opens; without this guard
+  // each would load the same data (2x categories + 2x products per visit), and
+  // the focus effect would also reset and reload the list on every return from
+  // a product's details. A new params object (another country) still loads.
+  // It is set while the load runs (so the two triggers don't both load) and
+  // cleared again if the load fails, so returning to the screen retries.
+  const appliedInitialFiltersRef = useRef(null);
+
+  const applyInitialFilters = initialFilters => {
+    if (!initialFilters || appliedInitialFiltersRef.current === initialFilters) return;
+    appliedInitialFiltersRef.current = initialFilters;
+
+    // Clear existing products immediately to prevent showing old results
+    dispatch(setProducts([]));
+    dispatch(setTotalProducts(0));
+    dispatch(setHasMore(true));
+    dispatch(setCurrentPage(0));
+    dispatch(setLoading(true)); // Show loading state immediately
+
+    // Apply initial filters
+    dispatch(setFilters(initialFilters));
+    console.log("GlobalTix: Applied initial filters to Redux state");
+
+    // Load products with new filters immediately. A successful response,
+    // even an empty one, counts as loaded; a failure allows a retry on focus.
+    loadProducts(initialFilters).then(loaded => {
+      if (!loaded && appliedInitialFiltersRef.current === initialFilters) {
+        appliedInitialFiltersRef.current = null;
+      }
+    });
+  };
+
   useEffect(() => {
     // Check for initial filters from navigation params
     const initialFilters = route?.params?.initialFilters;
     console.log("GlobalTix: Initial filters from navigation:", initialFilters);
 
     if (initialFilters) {
-      // Clear existing products immediately to prevent showing old results
-      dispatch(setProducts([]));
-      dispatch(setTotalProducts(0));
-      dispatch(setHasMore(true));
-      dispatch(setCurrentPage(0));
-      dispatch(setLoading(true)); // Show loading state immediately
-
-      // Apply initial filters
-      dispatch(setFilters(initialFilters));
-      console.log("GlobalTix: Applied initial filters to Redux state");
-
-      // Load products with new filters immediately
-      loadProducts(initialFilters);
+      applyInitialFilters(initialFilters);
     } else {
       // Add a small delay to ensure everything is loaded for normal navigation
       const timer = setTimeout(() => {
@@ -134,27 +155,14 @@ const GlobalTix = ({ navigation, route }) => {
   // Handle screen focus with new parameters (e.g., navigating from UAE to Saudi Arabia)
   useFocusEffect(
     useCallback(() => {
-      const initialFilters = route?.params?.initialFilters;
-      if (initialFilters) {
-        console.log("GlobalTix: Screen focused with new filters:", initialFilters);
-
-        // Clear existing products immediately
-        dispatch(setProducts([]));
-        dispatch(setTotalProducts(0));
-        dispatch(setHasMore(true));
-        dispatch(setCurrentPage(0));
-        dispatch(setLoading(true)); // Show loading state immediately
-
-        // Apply new filters
-        dispatch(setFilters(initialFilters));
-
-        // Load products with new filters
-        loadProducts(initialFilters);
-      }
+      // Loads only if these params haven't been applied yet (see applyInitialFilters).
+      applyInitialFilters(route?.params?.initialFilters);
     }, [route?.params?.initialFilters])
   );
 
 
+  // Resolves true when the products request succeeded (even with no results),
+  // false when it failed.
   const loadProducts = async (filterParams = null) => {
     try {
       // Use provided filters or fall back to Redux state
@@ -228,9 +236,11 @@ const GlobalTix = ({ navigation, route }) => {
       }
 
       dispatch(setLoading(false));
+      return !!productsResponse.success;
     } catch (error) {
       dispatch(setError(error.message));
       dispatch(setLoading(false));
+      return false;
     }
   };
 

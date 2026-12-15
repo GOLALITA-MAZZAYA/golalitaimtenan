@@ -1,24 +1,22 @@
 // GlobalTix Configuration
 import {
-  GLOBALTIX_USERNAME, GLOBALTIX_AGENT, GLOBALTIX_API_KEY,
-  GLOBALTIX_PROD_USERNAME, GLOBALTIX_PROD_AGENT, GLOBALTIX_PROD_API_KEY,
+  GLOBALTIX_USERNAME,
+  GLOBALTIX_PROD_USERNAME,
 } from '../constants';
 
+// The agent ID and API key live in the backend proxy's config; the proxy adds
+// them to the GlobalTix login. The app only sends the username.
 export const GLOBALTIX_CONFIG = {
   // Staging Environment (for testing)
   STAGING: {
     BASE_URL: 'https://gcptest.golalita.com/go/api/globaltix/proxy',
     USERNAME: GLOBALTIX_USERNAME,
-    AGENT: GLOBALTIX_AGENT,
-    API_KEY: GLOBALTIX_API_KEY,
   },
 
   // Production Environment (for live)
   PRODUCTION: {
     BASE_URL: 'https://www.golalita.com/go/api/globaltix/proxy',
     USERNAME: GLOBALTIX_PROD_USERNAME,
-    AGENT: GLOBALTIX_PROD_AGENT,
-    API_KEY: GLOBALTIX_PROD_API_KEY,
   },
 
   // Switch to 'PRODUCTION' to go live, 'STAGING' for testing
@@ -60,7 +58,6 @@ export const getCurrentConfig = () => {
   // console.log('Environment:', env);
   // console.log('Proxy URL:', config.BASE_URL);
   // console.log('Username:', config.USERNAME);
-  // console.log('Agent:', config.AGENT);
   // console.log('=============================');
   return config;
 };

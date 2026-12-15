@@ -12,6 +12,18 @@ const SmartImage = ({
   const [currentUrlIndex, setCurrentUrlIndex] = useState(0);
   const [hasError, setHasError] = useState(false);
 
+  // Start over when the image changes. Without this, a previous image's
+  // fallback position or "all URLs failed" state carries over to the next one
+  // (e.g. moving between GlobalTix products reuses this component instance).
+  // Reset during render, not in an effect, so the new image never renders
+  // even once with the old URL index.
+  const [prevImagePath, setPrevImagePath] = useState(imagePath);
+  if (prevImagePath !== imagePath) {
+    setPrevImagePath(imagePath);
+    setCurrentUrlIndex(0);
+    setHasError(false);
+  }
+
   // Generate multiple possible image URLs
   const generateImageUrls = (path) => {
     if (!path) return [];

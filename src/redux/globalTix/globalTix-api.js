@@ -6,11 +6,10 @@ const config = getCurrentConfig();
 const BASE_URL = config.BASE_URL;
 const API_VERSION = config.API_VERSION || '1.0';
 
-// Login credentials for token refresh — sourced from config (staging vs production)
+// Login for token refresh. Only the username is sent: the backend proxy adds
+// the agent ID and API key from its own config, so they never ship in the app.
 const LOGIN_CREDENTIALS = {
   username: config.USERNAME,
-  agent: config.AGENT,
-  apiKey: config.API_KEY,
 };
 
 // Token storage keys — environment-scoped so switching envs forces a fresh login
@@ -64,7 +63,13 @@ async function getCached(key) {
   }
 }
 
-async function setCached(key, data, ttlMs) {
+// Bumped by clearGlobalTixCache. A request started before a clear belongs to
+// the old generation: new callers don't join it (shareInFlight keys include the
+// generation) and its response doesn't refill the just-cleared cache.
+let cacheGeneration = 0;
+
+async function setCached(key, data, ttlMs, generation = cacheGeneration) {
+  if (generation !== cacheGeneration) return;
   const entry = { data, expiresAt: Date.now() + ttlMs };
   memCache[key] = entry;
   try {
@@ -72,8 +77,25 @@ async function setCached(key, data, ttlMs) {
   } catch { }
 }
 
+// In-flight sharing: while a request for a key is running, callers asking for
+// the same key get that same promise instead of a second network call. Two
+// triggers firing together both miss the cache (it is only written when the
+// first response lands), so without this they would double the GlobalTix traffic.
+const inFlight = {};
+
+function shareInFlight(baseKey, run, generation = cacheGeneration) {
+  const key = `${generation}|${baseKey}`;
+  if (inFlight[key]) return inFlight[key];
+  const promise = run().finally(() => {
+    delete inFlight[key];
+  });
+  inFlight[key] = promise;
+  return promise;
+}
+
 // Call this when the user manually pulls-to-refresh so stale data is cleared
 export const clearGlobalTixCache = async (scope = 'all') => {
+  cacheGeneration += 1;
   const keys = Object.keys(memCache).filter(k =>
     scope === 'all' || k.startsWith(scope)
   );
@@ -184,10 +206,6 @@ const refreshAccessToken = async () => {
       const result = await makeProxyRequest({
         method: 'POST',
         endpoint: '/api/auth/authorize',
-        headers: {
-          'x-api-agent': LOGIN_CREDENTIALS.agent,
-          'x-api-key': `${LOGIN_CREDENTIALS.agent}/${LOGIN_CREDENTIALS.apiKey}`
-        },
         body: { username: LOGIN_CREDENTIALS.username },
       });
 
@@ -342,6 +360,18 @@ const makeProxyRequest = async ({ method, endpoint, headers = {}, body = {}, que
       finalResult.data = finalResult.data.data;
     }
 
+    // The proxy reports a GlobalTix auth rejection as
+    // { success: false, status_code: 401, raw: "" } with no error object.
+    // Give it the error code the callers' token-refresh retry checks for;
+    // otherwise a revoked stored token is sent until it expires (up to 24 h).
+    if (finalResult && finalResult.success === false && !finalResult.error) {
+      if (finalResult.status_code === 401) {
+        finalResult.error = { code: 'unauthorized', message: 'GlobalTix rejected the access token' };
+      } else if (finalResult.status_code === 403) {
+        finalResult.error = { code: 'forbidden', message: 'GlobalTix refused access' };
+      }
+    }
+
     // Return the unwrapped result (which contains success, data, error, size)
     return finalResult;
   } catch (error) {
@@ -477,6 +507,7 @@ export const globalTixAPI = {
 
     // Don't cache search queries — results need to feel live
     const isSearch = !!(searchText || keyword);
+    const generation = cacheGeneration; // see setCached
     const CACHE_KEY = `products_${countryCode}_${categoryIdsString}_${cityIdsString}_p${page}`;
     if (!isSearch) {
       const cached = await getCached(CACHE_KEY);
@@ -513,7 +544,7 @@ export const globalTixAPI = {
         }
 
         if (!isSearch && result.success && result.data) {
-          await setCached(CACHE_KEY, result, CACHE_TTL.products);
+          await setCached(CACHE_KEY, result, CACHE_TTL.products, generation);
         }
 
         return withoutSimProducts(result);
@@ -523,7 +554,8 @@ export const globalTixAPI = {
       }
     };
 
-    return makeRequest();
+    // searchText/keyword/lang are part of the request but not the cache key
+    return shareInFlight(`${CACHE_KEY}|${searchText}|${keyword}|${lang}`, () => makeRequest(), generation);
   },
 
   // Fetch product details
@@ -641,6 +673,7 @@ export const globalTixAPI = {
   // Fetch categories — cached 1 h per country
   fetchCategories: async ({ countryCode, lang = 'en' } = {}) => {
     const CACHE_KEY = `categories_${countryCode || 'all'}`;
+    const generation = cacheGeneration; // see setCached
     const cached = await getCached(CACHE_KEY);
     if (cached) {
       console.log(`fetchCategories: cache hit (${countryCode})`);
@@ -667,7 +700,7 @@ export const globalTixAPI = {
         }
 
         if (result.success && result.data) {
-          await setCached(CACHE_KEY, result.data, CACHE_TTL.categories);
+          await setCached(CACHE_KEY, result.data, CACHE_TTL.categories, generation);
           return { ...result, data: withoutSimCategory(result.data) };
         }
 
@@ -678,7 +711,7 @@ export const globalTixAPI = {
       }
     };
 
-    return makeRequest();
+    return shareInFlight(`${CACHE_KEY}|${lang}`, () => makeRequest(), generation);
   },
 
 

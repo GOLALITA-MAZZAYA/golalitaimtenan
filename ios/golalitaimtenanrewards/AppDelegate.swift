@@ -17,11 +17,15 @@ class AppDelegate: ExpoAppDelegate,
 
   var reactNativeDelegate: ReactNativeDelegate?
   var reactNativeFactory: RCTReactNativeFactory?
+  // Kept for SceneDelegate, which starts React Native once the window scene connects.
+  var launchOptions: [UIApplication.LaunchOptionsKey: Any]?
 
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
   ) -> Bool {
+    self.launchOptions = launchOptions
+
     // React Native bootstrap
     let delegate = ReactNativeDelegate()
     let factory = ExpoReactNativeFactory(delegate: delegate)
@@ -56,15 +60,24 @@ class AppDelegate: ExpoAppDelegate,
     reactNativeFactory = factory
     bindReactNativeFactory(factory)
 
-    window = UIWindow(frame: UIScreen.main.bounds)
-
-    factory.startReactNative(
-      withModuleName: "golalitaimtenanrewards",
-      in: window,
-      launchOptions: launchOptions
-    )
-
+    // The window and React Native start in SceneDelegate: iOS 27 stops apps
+    // that don't adopt the UIScene lifecycle at launch.
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  // MARK: - UIScene lifecycle
+
+  func application(
+    _ application: UIApplication,
+    configurationForConnecting connectingSceneSession: UISceneSession,
+    options: UIScene.ConnectionOptions
+  ) -> UISceneConfiguration {
+    let config = UISceneConfiguration(
+      name: "Default Configuration",
+      sessionRole: connectingSceneSession.role
+    )
+    config.delegateClass = SceneDelegate.self
+    return config
   }
 
   // MARK: - APNs registration

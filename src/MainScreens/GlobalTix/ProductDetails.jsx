@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
 import {
   View,
   StyleSheet,
@@ -1318,7 +1318,13 @@ const ProductDetails = ({ route, navigation }) => {
   };
 
 
-  const renderHeader = useCallback(() => {
+  // The header element itself is memoized (not a function called on every
+  // render), so ProductDetails' frequent unrelated state updates (quantities,
+  // availability checks, dates) don't re-render the carousel, tabs and image
+  // viewer. The deps must list every value the body reads: activeMediaIndex
+  // (pagination dots) and failedImages (SmartImage fallback) were missing from
+  // the old useCallback, so those could render stale.
+  const headerContent = useMemo(() => {
     // Use translated product if available, otherwise fallback to original
     const displayProduct = translatedProduct || product;
     if (!displayProduct) return null;
@@ -1405,7 +1411,10 @@ const ProductDetails = ({ route, navigation }) => {
           {(product.media?.length || product.image) ? (
             <View style={styles.swiper}>
               <Carousel
-                width={SCREEN_WIDTH - 40}
+                // 20pt padding per side from both headerContainer and
+                // imageSection = 80 in total. SCREEN_WIDTH - 40 overflowed
+                // and clipped the image on the right.
+                width={SCREEN_WIDTH - 80}
                 height={232}
                 data={mediaItems}
                 loop={mediaItems.length > 1}
@@ -1577,7 +1586,7 @@ const ProductDetails = ({ route, navigation }) => {
 
       </View>
     );
-  }, [product, translatedProduct, isFullImage, activeTab, isDark, selectedDate]);
+  }, [product, translatedProduct, isFullImage, activeTab, isDark, selectedDate, activeMediaIndex, failedImages, tabs, t]);
 
   const renderTicketsTab = () => {
     // Use translated options if available, otherwise fallback to original
@@ -2498,7 +2507,7 @@ const ProductDetails = ({ route, navigation }) => {
         showsVerticalScrollIndicator={false}
         style={{ flex: 1 }}
       >
-        {renderHeader()}
+        {headerContent}
         {activeTab === CONSTANTS.TICKETS && renderTicketsTab()}
         {activeTab === CONSTANTS.PACKAGES && renderPackagesTab()}
         {activeTab === CONSTANTS.INFO && renderInfoTab()}

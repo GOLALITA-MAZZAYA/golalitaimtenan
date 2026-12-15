@@ -238,7 +238,13 @@ const handleThreat = message => () => {
     return;
   }
 
-  if (__DEV__ && devBuildSignals.has(message)) {
+  // A debug build is installed from Xcode / Android Studio, never from a
+  // store, so the install-source check can't be enforced there either.
+  if (
+    __DEV__ &&
+    (devBuildSignals.has(message) ||
+      message === securityMessages.unofficialStore)
+  ) {
     logger.warn(`[Security] ${message} Ignored in development build`);
     return;
   }
