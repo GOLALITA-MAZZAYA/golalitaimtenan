@@ -3,7 +3,7 @@ import { StyleSheet } from "react-native";
 import { colors } from "../colors";
 
 const TopCircleShadow = () => {
-  return <View style={styles.goldShadeWrapper}></View>;
+  return <View pointerEvents="none" style={styles.goldShadeWrapper} />;
 };
 
 const styles = StyleSheet.create({

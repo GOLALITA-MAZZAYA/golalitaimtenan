@@ -68,12 +68,11 @@ const Input = ({
   };
 
 
+  const Wrapper = onPress ? TouchableOpacity : View;
+
   return (
-    <TouchableOpacity
-      activeOpacity={1}
-      onPress={() => {
-        if (onPress) onPress();
-      }}
+    <Wrapper
+      {...(onPress ? { activeOpacity: 1, onPress } : {})}
       style={[styles.wrapper, wrapperStyle]}
     >
       <View
@@ -207,7 +206,7 @@ const Input = ({
           />
         )}
       </View>
-    </TouchableOpacity>
+    </Wrapper>
   );
 };
 

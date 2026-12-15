@@ -23,7 +23,6 @@ import { getValidationSchema } from './validation';
 import AuthLayout from '../component/AuthLayout';
 import { connect } from 'react-redux';
 import { register } from '../../redux/auth/auth-thunks';
-import TopCircleShadow from '../../components/TopCircleShadow';
 import Header from '../../components/Header';
 import { org } from '../../org/config';
 import { logoMono } from '../../org/assets';
@@ -116,52 +115,48 @@ const Register = ({ route, navigation, register }) => {
           errors = submitCount > 0 ? errors : {};
 
           return (
-            <View style={{ flex: 1 }}>
-              <SafeAreaView style={{ flex: 1 }}>
-                <KeyboardAwareScrollView
-                  contentContainerStyle={styles.contentContainerStyle}
-                  bounces={false}
-                  showsVerticalScrollIndicator={false}
-                >
-                  <Header btns={'back'} />
-                  <TouchableOpacity
-                    activeOpacity={1}
-                    onPress={() => {
-                      Keyboard.dismiss();
-                    }}
-                    style={{ flex: 1 }}
+            <SafeAreaView style={{ flex: 1 }}>
+              <KeyboardAwareScrollView
+                style={{ flex: 1 }}
+                contentContainerStyle={styles.contentContainerStyle}
+                enableOnAndroid={true}
+                extraScrollHeight={20}
+                keyboardShouldPersistTaps="handled"
+                keyboardDismissMode="on-drag"
+                showsVerticalScrollIndicator={false}
+              >
+                <Header btns={'back'} />
+                <View>
+                  <View
+                    style={[
+                      mainStyles.centeredRow,
+                      { margin: 30, flexDirection: 'column' },
+                    ]}
                   >
-                    <View
-                      style={[
-                        mainStyles.centeredRow,
-                        { margin: 30, flexDirection: 'column' },
-                      ]}
-                    >
-                      <Image
-                        source={logoIcon}
+                    <Image
+                      source={logoIcon}
+                      style={{
+                        width: 140,
+                        height: 140,
+                        resizeMode: 'contain',
+                        tintColor: isDark
+                          ? colors.mainDarkMode
+                          : colors.darkBlue,
+                      }}
+                    />
+                  </View>
+                  <View
+                    style={[
+                      mainStyles.p20,
+                      { marginTop: getPixel(7) },
+                    ]}
+                  >
+                    <>
+                      <View
                         style={{
-                          width: 140,
-                          height: 140,
-                          resizeMode: 'contain',
-                          tintColor: isDark
-                            ? colors.mainDarkMode
-                            : colors.darkBlue,
+                          flexDirection: 'row',
                         }}
-                      />
-                    </View>
-                    <View
-                      style={[
-                        mainStyles.p20,
-                        { marginTop: getPixel(7), flex: 1 },
-                      ]}
-                    >
-                      <>
-                        <View
-                          style={{
-                            flexDirection: 'row',
-                            flex: 1,
-                          }}
-                        >
+                      >
                           <Input
                             label={t('Login.yourName')}
                             placeholder={t('Login.yourNamePlaceholder')}
@@ -409,12 +404,9 @@ const Register = ({ route, navigation, register }) => {
                         />
                       </>
                     </View>
-                  </TouchableOpacity>
-
-                  <TopCircleShadow />
-                </KeyboardAwareScrollView>
-              </SafeAreaView>
-            </View>
+                  </View>
+              </KeyboardAwareScrollView>
+            </SafeAreaView>
           );
         }}
       </Formik>
@@ -441,7 +433,8 @@ const styles = {
     paddingVertical: 5,
   },
   contentContainerStyle: {
-    paddingBottom: 30,
+    flexGrow: 1,
+    paddingBottom: 40,
   },
   goldShadeWrapper: {
     width: 500,
