@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect } from 'react';
-import { StyleSheet, View, FlatList, Image as RNImage, TouchableOpacity } from 'react-native';
+import { StyleSheet, View, FlatList, TouchableOpacity } from 'react-native';
+import { Image as ExpoImage } from 'expo-image';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
@@ -15,9 +16,8 @@ import { setCategoriesType } from '../../../../redux/merchant/merchant-actions';
 import TintedSvg from '../../../../components/TintedSvg';
 import { isEsimCategory } from '../../../ESim/esimUtils';
 import { isEventsTicketsCategory } from '../../../../config/globalTix';
-import { rewriteAssetUrl } from '../../../../utils/rewriteAssetUrl';
+import { rewriteAssetUrl, isSvgUrl } from '../../../../utils/rewriteAssetUrl';
 import { org } from '../../../../org/config';
-import { getCachedLocalEsimDestinations } from '../../../../api/esim';
 import { isRTL } from '../../../../../utils';
 
 const ICON_CONTAINER_SIZE = 64;
@@ -40,7 +40,7 @@ const pickCategoryImage = item => {
     item.image_url,
     item.x_image_url_2,
   ].filter(value => typeof value === 'string' && value.trim());
-  const svg = candidates.find(value => /\.svg(\?|$)/i.test(value));
+  const svg = candidates.find(isSvgUrl);
   if (svg) {
     return rewriteAssetUrl(svg);
   }
@@ -56,7 +56,7 @@ const pickCategoryImage = item => {
 const CategoryItem = memo(({ item, isDark, language, onPress }) => {
   const { t } = useTranslation();
   const uri = pickCategoryImage(item);
-  const isSvg = typeof uri === 'string' && uri.toLowerCase().endsWith('.svg');
+  const isSvg = isSvgUrl(uri);
   const tint = isDark ? colors.mainDarkMode : colors.darkBlue;
   const title = (language === 'ar' ? item.x_name_arabic : item.name) || item.name || item.x_name_arabic || '';
   const esim = isEsimCategory(item);
@@ -67,36 +67,37 @@ const CategoryItem = memo(({ item, isDark, language, onPress }) => {
       onPress={() => onPress(item)}
       style={styles.listItem}
     >
-      <View
-        style={[
-          styles.imageWrapper,
-          {
-            backgroundColor: isDark ? '#1C1C1E' : '#F5F5F7',
-            borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.05)',
-          },
-        ]}
-      >
-        {isSvg ? (
-          <TintedSvg uri={uri} width={ICON_SIZE} height={ICON_SIZE} color={tint} />
-        ) : uri ? (
-          <RNImage
-            style={styles.categoryImage}
-            source={{ uri }}
-            resizeMode="contain"
-            tintColor={item.id === MUMAYIZAT_CATEGORY_ID ? undefined : tint}
-          />
-        ) : null}
-        {esim ? (
-          <View style={styles.newBadge}>
-            <TypographyText
-              title={t('MainScreen.new')}
-              size={8}
-              font={LUSAIL_REGULAR}
-              textColor={colors.white}
-              style={styles.newBadgeText}
+      <View style={styles.iconContainer}>
+        <View
+          style={[
+            styles.imageWrapper,
+            {
+              backgroundColor: isDark ? '#1C1C1E' : '#F5F5F7',
+              borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.05)',
+            },
+          ]}
+        >
+          {isSvg ? (
+            <TintedSvg uri={uri} width={ICON_SIZE} height={ICON_SIZE} color={tint} />
+          ) : uri ? (
+            // expo-image keeps its own memory+disk cache and ignores the
+            // server's `Cache-Control: no-cache`, so each icon downloads once
+            // instead of on every Local/Global switch (RN Image re-requested
+            // every tile on each toggle and flooded the server).
+            <ExpoImage
+              style={styles.categoryImage}
+              source={{ uri }}
+              contentFit="contain"
+              cachePolicy="memory-disk"
+              recyclingKey={uri}
+              transition={0}
+              tintColor={item.id === MUMAYIZAT_CATEGORY_ID ? undefined : tint}
+              onError={e =>
+                console.warn('[CategoryIcon] load failed', item.id, uri, e?.error)
+              }
             />
-          </View>
-        ) : null}
+          ) : null}
+        </View>
       </View>
       <View style={styles.titleContainer}>
         <TypographyText
@@ -136,13 +137,6 @@ const Categories = ({ ListHeaderComponent, onScroll }) => {
       dispatch(getParentCategories(categoriesType));
     }
   }, [categoriesType, selectedCountry, dispatch]);
-
-  useEffect(() => {
-    const list = Array.isArray(parentCategories) ? parentCategories : [];
-    if (categoriesType === 'global' && list.some(isEsimCategory)) {
-      getCachedLocalEsimDestinations().catch(() => {});
-    }
-  }, [categoriesType, parentCategories]);
 
 
   const navigateToMerchant = useCallback(category => {
@@ -247,9 +241,11 @@ const Categories = ({ ListHeaderComponent, onScroll }) => {
       key="categories-4-col"
       style={styles.wrapper}
       data={!loading ? data : []}
+      // Keep only tiles near the viewport mounted: windowSize 10 rendered all
+      // ~67 Global tiles (one image request each) on every switch.
       initialNumToRender={16}
-      maxToRenderPerBatch={16}
-      windowSize={10}
+      maxToRenderPerBatch={8}
+      windowSize={5}
       numColumns={4}
       columnWrapperStyle={styles.columnWrapper}
       contentContainerStyle={styles.contentContainerStyle}
@@ -317,6 +313,12 @@ const styles = StyleSheet.create({
     width: 80,
     textAlign: 'center',
     lineHeight: 14,
+  },
+  iconContainer: {
+    position: 'relative',
+    width: ICON_CONTAINER_SIZE,
+    height: ICON_CONTAINER_SIZE,
+    overflow: 'visible',
   },
   imageWrapper: {
     justifyContent: 'center',

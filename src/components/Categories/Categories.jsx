@@ -15,6 +15,7 @@ import ListNoData from '../../../../components/ListNoData';
 import { setCategoriesType } from '../../../../redux/merchant/merchant-actions';
 import useUpdateEffect from '../../../../hooks/useUpdateEffect';
 import TintedSvg from '../TintedSvg';
+import { isSvgUrl } from '../../utils/rewriteAssetUrl';
 
 const IMAGE_SIZE = 70;
 
@@ -149,7 +150,7 @@ const Categories = () => {
             : {
                 uri: uri || undefined,
               };
-          const isSvg = typeof uri === 'string' && uri.toLowerCase().endsWith('.svg');
+          const isSvg = isSvgUrl(uri);
           const tint = isDark ? colors.mainDarkMode : colors.darkBlue;
 
           return (

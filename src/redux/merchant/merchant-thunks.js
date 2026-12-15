@@ -29,10 +29,10 @@ import { getFavouriteMerchantsList } from '../favouriteMerchants/favourite-merch
 import { org } from '../../org/config';
 import { isEventsTicketsCategory } from '../../config/globalTix';
 import trackActivity from '../../api/activityTracker';
-import { rewriteAssetUrl } from '../../utils/rewriteAssetUrl';
+import { rewriteAssetUrl, withImageVersion } from '../../utils/rewriteAssetUrl';
 
 const PARENT_CATEGORY_FIELDS =
-  "['id','name','parent_id', 'x_name_arabic', 'x_image_url_2', 'image_url', 'x_image_url_3', 'x_image_url_4', 'x_gif_image', 'x_country_code', 'x_if_have_child_cat']";
+  "['id','name','parent_id', 'x_name_arabic', 'x_image_url_2', 'image_url', 'x_image_url_3', 'x_image_url_4', 'x_gif_image', 'x_country_code', 'x_if_have_child_cat', 'write_date']";
 
 const toParentCategoryList = result => {
   if (Array.isArray(result)) {
@@ -73,82 +73,170 @@ const CATEGORY_IMAGE_KEYS = [
   'image3',
 ];
 
+// Image URLs are stable per category (/go/api/image/<id>/x_image3/...), and
+// expo-image caches them on disk across app restarts, so a new icon uploaded
+// in the backend never showed. The category's write_date changes whenever it
+// is edited, so it is used as a cache-busting version. /parent/category/v2
+// currently ignores `fields` and never returns it, so the fallback is a value
+// fixed per app launch: each cold start downloads the icons once (picking up
+// backend changes on reopen), while Local/Global switching within a session
+// still reuses the cache. A per-day value was tried and kept a same-day
+// backend change hidden until the next day.
+const APP_LAUNCH_IMAGE_VERSION = Date.now().toString(36);
+const categoryImageVersion = item =>
+  (typeof item.write_date === 'string' && item.write_date.trim()) ||
+  APP_LAUNCH_IMAGE_VERSION;
+
 const withRewrittenCategoryImages = categories =>
   categories.map(item => {
     const next = { ...item };
-    CATEGORY_IMAGE_KEYS.forEach(key => {
-      if (next[key]) {
-        next[key] = rewriteAssetUrl(next[key]);
-      }
-    });
+    const version = categoryImageVersion(item);
     // Search/v2 often leave x_image_url_2 as Odoo's empty camera PNG.
     // x_image3 is the actual category icon on both gcptest and www.
     if (!next.x_image_url_3 && next.id != null) {
       next.x_image_url_3 = `https://${org.baseUrl}/go/api/image/${next.id}/x_image3/partner.category`;
     }
+    CATEGORY_IMAGE_KEYS.forEach(key => {
+      if (typeof next[key] === 'string' && next[key].trim()) {
+        next[key] = withImageVersion(rewriteAssetUrl(next[key]), version);
+      }
+    });
     return next;
   });
 
-export const getParentCategories = type => async (dispatch, getState) => {
-  try {
-    const token = getState().authReducer.token || (await getToken());
-    if (!token) {
-      return;
-    }
+// Each call starts a new generation; only the latest one may write the list or
+// clear the loading flag. Without this, toggling Local/Global quickly lets an
+// older response land last and show the Global list under the Local tab.
+let parentCategoriesGeneration = 0;
 
-    dispatch(setParentCategoriesLoading(true));
+// Last list fetched per tab ('local' / 'global'). Switching tabs shows the
+// cached list at once and only goes to the network when it is missing or
+// older than the TTL. Re-fetching on every toggle (plus every tile image)
+// sent ~300 requests in 10s and got the device throttled by the server.
+const PARENT_CATEGORIES_TTL_MS = 5 * 60 * 1000;
+const parentCategoriesCache = {};
 
-    const v2Params = {
+// The request already running per tab. A second call for the same tab while
+// one is in flight (fast switching back before it returns, or app start
+// asking from two places) waits for it instead of starting a duplicate.
+const parentCategoriesInflight = {};
+
+// v2 endpoint, then the older search endpoint as a fallback. Resolves to the
+// display-ready list, possibly empty. Shared by all callers waiting on a tab.
+const fetchParentCategoryList = async (token, type) => {
+  const v2Res = await merchantApi.getParentCategories({
+    params: {
       token,
       fields: PARENT_CATEGORY_FIELDS,
       type,
       org_id: org.id,
-    };
+    },
+  });
+  let categories = toParentCategoryList(v2Res.data?.result);
 
-    const v2Res = await merchantApi.getParentCategories({
-      params: v2Params,
+  // TEMP [EventsTickets] debug — remove after diagnosing live.
+  console.log(
+    `[EventsTickets] fetch type=${type} org=${org.id} base=${org.baseUrl} v2Count=${categories.length}`,
+    categories.length ? '' : JSON.stringify(v2Res.data)?.slice(0, 500),
+  );
+
+  // gcptest /parent/category/v2 currently returns { error: "Failed to fetch categories" }.
+  // Last resort: older search endpoint.
+  if (!categories.length) {
+    const searchRes = await merchantApi.getCategories({
+      params: {
+        token,
+        fields: PARENT_CATEGORY_FIELDS,
+      },
     });
-    let categories = toParentCategoryList(v2Res.data?.result);
-
-    // TEMP [EventsTickets] debug — remove after diagnosing live.
-    console.log(
-      `[EventsTickets] fetch type=${type} org=${org.id} base=${org.baseUrl} v2Count=${categories.length}`,
-      categories.length ? '' : JSON.stringify(v2Res.data)?.slice(0, 500),
+    const roots = toParentCategoryList(searchRes.data?.result).filter(
+      isRootCategory,
     );
-
-    // gcptest /parent/category/v2 currently returns { error: "Failed to fetch categories" }.
-    // Last resort: older search endpoint.
-    if (!categories.length) {
-      const searchRes = await merchantApi.getCategories({
-        params: {
-          token,
-          fields: PARENT_CATEGORY_FIELDS,
-        },
-      });
-      const roots = toParentCategoryList(searchRes.data?.result).filter(
-        isRootCategory,
-      );
-      if (roots.length) {
-        categories = roots;
-      }
+    if (roots.length) {
+      categories = roots;
     }
-
-    // TEMP [EventsTickets] debug — remove after diagnosing live.
-    console.log(
-      `[EventsTickets] final type=${type} count=${categories.length} hasEventsTickets=${categories.some(isEventsTicketsCategory)}`,
-    );
-    console.log(
-      '[EventsTickets] categories:',
-      categories.map(c => `${c.id} | ${c.name} | ${c.x_name_arabic || ''} | cc=${c.x_country_code || ''}`),
-    );
-
-    dispatch(setParentCategories(withRewrittenCategoryImages(categories)));
-  } catch (err) {
-    console.log('[EventsTickets] fetch error', type, err?.message, err?.response?.status);
-  } finally {
-    dispatch(setParentCategoriesLoading(false));
   }
+
+  // TEMP [EventsTickets] debug — remove after diagnosing live.
+  console.log(
+    `[EventsTickets] final type=${type} count=${categories.length} hasEventsTickets=${categories.some(isEventsTicketsCategory)}`,
+  );
+  console.log(
+    '[EventsTickets] categories:',
+    categories.map(c => `${c.id} | ${c.name} | ${c.x_name_arabic || ''} | cc=${c.x_country_code || ''}`),
+  );
+
+  return categories.length ? withRewrittenCategoryImages(categories) : [];
 };
+
+const loadParentCategoryList = (token, type) => {
+  if (!parentCategoriesInflight[type]) {
+    parentCategoriesInflight[type] = fetchParentCategoryList(token, type)
+      .then(data => {
+        // Filled even if the tab is no longer selected, so switching back
+        // later is instant. An empty result is not cached: retry next time.
+        if (data.length) {
+          parentCategoriesCache[type] = { data, fetchedAt: Date.now() };
+        }
+        return data;
+      })
+      .finally(() => {
+        // Cleared on success and failure alike, so a failed request is
+        // retried by the next call instead of being reused.
+        delete parentCategoriesInflight[type];
+      });
+  }
+  return parentCategoriesInflight[type];
+};
+
+// Test-only: start each test with no cache, no in-flight requests.
+export const __resetParentCategoriesState = () => {
+  Object.keys(parentCategoriesCache).forEach(k => delete parentCategoriesCache[k]);
+  Object.keys(parentCategoriesInflight).forEach(k => delete parentCategoriesInflight[k]);
+  parentCategoriesGeneration = 0;
+};
+
+export const getParentCategories =
+  (type, { force = false } = {}) =>
+    async (dispatch, getState) => {
+      parentCategoriesGeneration += 1;
+      const generation = parentCategoriesGeneration;
+      const isStale = () => generation !== parentCategoriesGeneration;
+
+      const cached = parentCategoriesCache[type];
+      // Always show the list that matches the selected tab right away: the
+      // cached one, or nothing (loader) — never the other tab's list.
+      dispatch(setParentCategories(cached ? cached.data : null));
+
+      if (cached && !force && Date.now() - cached.fetchedAt < PARENT_CATEGORIES_TTL_MS) {
+        dispatch(setParentCategoriesLoading(false));
+        return;
+      }
+
+      try {
+        const token = getState().authReducer.token || (await getToken());
+        if (!token || isStale()) {
+          return;
+        }
+
+        // A cached list stays on screen during a background refresh.
+        dispatch(setParentCategoriesLoading(!cached));
+
+        const data = await loadParentCategoryList(token, type);
+
+        // Only the latest call may update the screen; an older call for a tab
+        // that is no longer selected just leaves its result in the cache.
+        if (data.length && !isStale()) {
+          dispatch(setParentCategories(data));
+        }
+      } catch (err) {
+        console.warn('[ParentCategories] fetch failed', type, err?.message);
+      } finally {
+        if (!isStale()) {
+          dispatch(setParentCategoriesLoading(false));
+        }
+      }
+    };
 
 // Every fresh list load (anything but a "next" page) starts a new generation.
 // A response from an older generation is dropped: without this, a next-page

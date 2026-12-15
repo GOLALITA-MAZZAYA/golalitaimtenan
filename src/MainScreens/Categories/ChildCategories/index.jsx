@@ -31,6 +31,7 @@ import {
   resolveEsimDestinationForCategory,
 } from '../../ESim/esimUtils';
 import { isEventsTicketsCategory } from '../../../config/globalTix';
+import { isSvgUrl } from '../../../utils/rewriteAssetUrl';
 
 // rowItem: paddingVertical 14*2 + iconWrapper height 60 (tallest child) + borderBottomWidth 1
 const ITEM_HEIGHT = 89;
@@ -349,7 +350,7 @@ const ChildCategories = ({ navigation }) => {
 
   const renderItemIcon = (item, { size, localImageSize, esimSize }) => {
     const uri = item.isEventsAndTickets || item.isEsimEntry ? null : item.image3;
-    const isSvg = typeof uri === 'string' && uri.toLowerCase().endsWith('.svg');
+    const isSvg = isSvgUrl(uri);
 
     if (item.isEsimEntry) {
       const SimIcon = sized(EsimSvg, esimSize, esimSize, tint);
