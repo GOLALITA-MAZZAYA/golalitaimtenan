@@ -22,6 +22,12 @@ const HomeIcon = sized(HomeSvg, 26, 27);
 const CardIcon = sized(CardSvg, 28, 23);
 const ProfileIcon = sized(ProfileSvg, 24, 27);
 
+// Tab buttons return to the screen if it is already in the stack instead of
+// pushing another copy (React Navigation 7's navigate pushes by default).
+// Without this, every Home tap stacked a new Home and kept the screens behind
+// it mounted, still reacting to Local/Global changes in the background.
+const TAB_NAV_OPTIONS = { pop: true };
+
 export let ButtonTabBar = ({ state }) => {
   const { t } = useTranslation();
   const { isDark } = useTheme();
@@ -57,7 +63,7 @@ export let ButtonTabBar = ({ state }) => {
         <TouchableOpacity
           style={styles.TabView__item}
           onPress={() => {
-            navigate('Main');
+            navigate('Main', undefined, TAB_NAV_OPTIONS);
           }}
         >
           <View style={styles.iconWrapper}>
@@ -78,7 +84,7 @@ export let ButtonTabBar = ({ state }) => {
 
         <TouchableOpacity
           style={styles.TabView__item}
-          onPress={() => navigate('MapPage')}
+          onPress={() => navigate('MapPage', undefined, TAB_NAV_OPTIONS)}
         >
           <View style={styles.iconWrapper}>
             <AnimatedIcon color={getColor('MapPage')} />
@@ -106,7 +112,7 @@ export let ButtonTabBar = ({ state }) => {
               });
               return;
             }
-            navigate('card');
+            navigate('card', undefined, TAB_NAV_OPTIONS);
           }}
         >
           <View style={styles.iconWrapper}>
@@ -128,7 +134,7 @@ export let ButtonTabBar = ({ state }) => {
         <TouchableOpacity
           style={styles.TabView__item}
           onPress={() => {
-            navigate('Profile');
+            navigate('Profile', undefined, TAB_NAV_OPTIONS);
           }}
         >
           <View style={styles.iconWrapper}>

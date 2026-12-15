@@ -57,7 +57,7 @@ export function flushPendingActions() {
     if (!action) return;
 
     if (action.type === 'navigate') {
-      navigate(action.name, action.params);
+      navigate(action.name, action.params, action.options);
     } else if (action.type === 'push') {
       navigationRef.dispatch(StackActions.push(...action.args));
     }
@@ -154,9 +154,12 @@ const SUB_STACK_MAP = {
   'ARCategories': 'ARMap',
 };
 
-export const navigateDeep = (screenName, params = {}) => {
+// options.pop: go back to an existing instance of the screen if it is already
+// in the stack, instead of pushing a new one (React Navigation 7 pushes by
+// default). Used by the bottom tab bar.
+export const navigateDeep = (screenName, params = {}, options = {}) => {
   if (!navigationRef.isReady()) {
-    pendingActions.push({ type: 'navigate', name: screenName, params });
+    pendingActions.push({ type: 'navigate', name: screenName, params, options });
     return;
   }
 
@@ -193,17 +196,20 @@ export const navigateDeep = (screenName, params = {}) => {
   // target directly by name isn't a RootStack/Drawer/Tabs screen name, so it
   // skips that shortcut and is resolved via nested-navigator auto-forwarding
   // through the currently-focused Drawer > Tabs > MainStack chain instead.
-  const action = CommonActions.navigate({
-    name: mainStackScreen,
-    params: mainStackParams,
-  });
+  // React Navigation 7 form: navigate(name, params, options). The object form
+  // navigate({ name, params }) is deprecated.
+  const action = CommonActions.navigate(
+    mainStackScreen,
+    mainStackParams,
+    options.pop ? { pop: true } : undefined,
+  );
 
   navigationRef.dispatch(action);
 };
 
-export function navigate(name, params) {
+export function navigate(name, params, options) {
   if (!navigationRef.isReady()) {
-    pendingActions.push({ type: 'navigate', name, params });
+    pendingActions.push({ type: 'navigate', name, params, options });
     return;
   }
 
@@ -214,7 +220,7 @@ export function navigate(name, params) {
   }
 
   // Otherwise, route into the nested MainStack (Main -> Home -> TabsBar -> screenName)
-  navigateDeep(name, params);
+  navigateDeep(name, params, options);
 }
 
 export function canNavigate(routeName) {
