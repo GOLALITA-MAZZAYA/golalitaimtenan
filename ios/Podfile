@@ -79,6 +79,12 @@ target 'golalitaimtenanrewards' do
     installer.pods_project.targets.each do |target|
       target.build_configurations.each do |config|
         config.build_settings['CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES'] = 'YES'
+
+        # Ensure all pod/resource targets satisfy Xcode's minimum supported iOS deployment target (15.0+)
+        deployment_target = config.build_settings['IPHONEOS_DEPLOYMENT_TARGET']
+        if deployment_target.nil? || Gem::Version.new(deployment_target.to_s) < Gem::Version.new('15.1')
+          config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.1'
+        end
       end
       if target.name == 'fmt'
         target.build_configurations.each do |config|
