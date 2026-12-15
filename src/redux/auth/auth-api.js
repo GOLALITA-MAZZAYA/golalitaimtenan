@@ -46,9 +46,6 @@ const authApi = {
         headers: { 'Content-Type': 'application/json' },
       }
     ),
-
-  getAppStatus: () =>
-    axios.get("https://keepcalmlabs.com/wp-json/wp/v2/apps/401"),
 };
 
 export default authApi;

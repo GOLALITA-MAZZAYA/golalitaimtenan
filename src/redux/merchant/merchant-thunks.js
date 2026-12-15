@@ -13,7 +13,6 @@ import {
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getToken } from '../../utils/secureStorage';
-import { CONTENT_DISABLED } from '../auth/auth-types';
 import {
   setIsMerchantsLoading,
   setIsOffersLoading,
@@ -260,17 +259,7 @@ export const getMerchantList =
           dispatch(setMerchants({ data: [] }));
         }
 
-        const { workStatus } = getState().authReducer;
         const token = await getToken();
-        const isWorkStatusDisabled = workStatus === CONTENT_DISABLED;
-
-        if (isWorkStatusDisabled) {
-          if (!isStale()) {
-            dispatch(setMerchants({ data: [] }));
-            onGetData?.(0, getOffsetAndLimit(1).limit);
-          }
-          return;
-        }
 
         const { merchantsPage } = getState().merchantReducer;
 
@@ -352,7 +341,6 @@ export const getMerchantDetails =
       try {
         dispatch(setMerchantDetailsLoading(true));
 
-        const { workStatus } = getState().authReducer;
         const token = await getToken();
 
         let res;
@@ -388,17 +376,13 @@ export const getMerchantDetails =
         }
 
         dispatch(
-          setMerchantDetails(
-            workStatus === CONTENT_DISABLED
-              ? []
-              : {
-                ...res.data.result,
-                id: merchant_id,
-                isOrganization,
-                isB1G1,
-                isOnlineStore,
-              },
-          ),
+          setMerchantDetails({
+            ...res.data.result,
+            id: merchant_id,
+            isOrganization,
+            isB1G1,
+            isOnlineStore,
+          }),
         );
 
         const { clickedNotification } = getState().notificationsReducer;
@@ -464,7 +448,6 @@ export const getOffers =
 
 
 
-        const { workStatus } = getState().authReducer;
         const { token } = getState().authReducer;
 
         const reqParams = merchant_id
@@ -511,11 +494,7 @@ export const getOffers =
         }
 
         if (merchant_id)
-          dispatch(
-            setMerchantOffers(
-              workStatus === CONTENT_DISABLED ? [] : resultData,
-            ),
-          );
+          dispatch(setMerchantOffers(resultData));
         else {
           const concat = !page || pageVal === 1 ? false : true;
 
@@ -523,7 +502,7 @@ export const getOffers =
 
           dispatch(
             setOffers({
-              data: workStatus === CONTENT_DISABLED ? [] : resultData,
+              data: resultData,
               page: pageVal,
               concat,
             }),
@@ -555,7 +534,6 @@ export const getFavoriteOffers =
   (isHideLoading, selectedCategory, isVouchers) =>
     async (dispatch, getState) => {
       try {
-        const { workStatus } = getState().authReducer;
         const { token } = getState().authReducer;
         let body = { token, merchant_category_id: selectedCategory };
         if (isVouchers) {
@@ -569,9 +547,7 @@ export const getFavoriteOffers =
           params: body,
         });
 
-        dispatch(
-          setFavoriteOffers(workStatus === CONTENT_DISABLED ? [] : res.data.result),
-        );
+        dispatch(setFavoriteOffers(res.data.result));
       } catch (err) {
       } finally {
         if (!isHideLoading) dispatch(setIsOffersLoading(false));

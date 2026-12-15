@@ -4,13 +4,11 @@ import {
   setFamilyMembersLoading,
 } from "./transactions-actions";
 import { getUserData } from "../auth/auth-thunks";
-import { CONTENT_DISABLED } from "../auth/auth-types";
 import { showMessage } from "react-native-flash-message";
 import i18n from "../../languages";
 
 
 export const getFamilyMembers = () => async (dispatch, getState) => {
-  const { workStatus } = getState().authReducer;
   const { user, token } = getState().authReducer;
 
   try {
@@ -29,9 +27,7 @@ export const getFamilyMembers = () => async (dispatch, getState) => {
 
     // The API can reply with an error object and no `result`; keep the list an array.
     const members = Array.isArray(res?.data?.result) ? res.data.result : [];
-    dispatch(
-      setFamilyMembers(workStatus === CONTENT_DISABLED ? [] : members)
-    );
+    dispatch(setFamilyMembers(members));
   } catch (e) {
     console.log(e);
   } finally {

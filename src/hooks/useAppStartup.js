@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useDispatch } from 'react-redux';
+import { useTranslation } from 'react-i18next';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { getInitialData } from '../redux/auth/auth-thunks';
 import { setIsAuthorized } from '../redux/auth/auth-actions';
 import { getMerchantsPointRate, getUserLoayltyPoints } from '../redux/loyalty/loyalty-thunks';
 import { checkIfTokenIsValid } from '../api/auth';
+import { resetImageCacheDate } from '../api/asyncStorage';
 import { initializeGlobalTixToken } from '../redux/globalTix/globalTix-api';
 import { initializeAppSslPinning } from '../api/ssl';
 import { e2eSelfTest } from '../utils/e2ee';
@@ -46,6 +48,7 @@ const withTimeout = (promise, ms) =>
 // used to start `true` and silently skipped this gate.
 export const useAppStartup = ({ user, isAuthorized }) => {
   const dispatch = useDispatch();
+  const { i18n } = useTranslation();
   const [isReady, setIsReady] = useState(false);
 
   useEffect(() => {
@@ -79,6 +82,18 @@ export const useAppStartup = ({ user, isAuthorized }) => {
       }
     }
   }, []);
+
+  // Post-ready housekeeping: image-cache bookkeeping and saved language restore.
+  useEffect(() => {
+    if (!isReady) return;
+
+    resetImageCacheDate();
+
+    (async () => {
+      const lang = await AsyncStorage.getItem('lang');
+      i18n.changeLanguage(lang ?? 'en');
+    })();
+  }, [isReady, i18n]);
 
   // Auth/token init — runs once isReady. The GlobalTix token, the main app
   // token check, and the logged-out flag read are all independent, so they

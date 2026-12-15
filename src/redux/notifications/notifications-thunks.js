@@ -6,8 +6,6 @@ import {
   setNotifications,
 } from "./notifications-actions";
 
-import { CONTENT_DISABLED } from "../auth/auth-types";
-
 import { setIsNotificationsSettingsLoading } from "../loaders/loaders-actions";
 import { showMessage } from "react-native-flash-message";
 import i18next from "i18next";
@@ -18,15 +16,12 @@ import { setMerchantDetails } from "../merchant/merchant-actions";
 export const getNotifications = () => async (dispatch, getState) => {
   try {
     dispatch(setIsNotificationsSettingsLoading(true));
-    const { workStatus } = getState().authReducer;
     const { token } = getState().authReducer;
     const res = await notificationsApi.getNotifications({
       params: { token },
     });
 
-    dispatch(
-      setNotifications(workStatus === CONTENT_DISABLED ? [] : res.data.result)
-    );
+    dispatch(setNotifications(res.data.result));
   } catch (err) {
     console.log(err, 'getNotifications error');
   } finally {

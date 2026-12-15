@@ -6,7 +6,6 @@ import {
   SET_USER,
   SET_USER_ID,
   SET_VERSION,
-  SET_WORK_STATUS,
   SET_IS_USER_JUST_LOG_OUT,
   SET_IS_AUTHORIZED,
   SET_SPLASH_SCREEN_VISIBLE,
@@ -28,7 +27,6 @@ const initialState = {
   loginLoading: false,
   token: '',
   userId: null,
-  workStatus: null,
   publicOrganizations: [],
   version: null,
   isUserJustLogOut: false,
@@ -57,8 +55,6 @@ export const authReducer = (state = initialState, action) => {
       return { ...state, isMainUser: action.payload };
     case SET_USER_ID:
       return { ...state, userId: action.userId };
-    case SET_WORK_STATUS:
-      return { ...state, workStatus: action.workStatus };
     case SET_PUBLIC_ORGANIZATIONS:
       return { ...state, publicOrganizations: action.publicOrganizations };
     case SET_VERSION:

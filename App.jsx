@@ -24,7 +24,6 @@ import PrivacyOverlay from './src/components/PrivacyOverlay';
 import usePushNotifications from './src/pushNotifications/usePushNotifications';
 import { useAppStartup } from './src/hooks/useAppStartup';
 import { useAppUpdateCheck } from './src/hooks/useAppUpdateCheck';
-import { useAppStatusGate } from './src/hooks/useAppStatusGate';
 
 I18nManager.allowRTL(false);
 
@@ -40,7 +39,6 @@ const App = () => {
   const { isDark } = useTheme();
 
   const user = useSelector(state => state.authReducer.user);
-  const workStatus = useSelector(state => state.authReducer.workStatus);
   const version = useSelector(state => state.authReducer.version);
   const isAuthorized = useSelector(state => state.authReducer.isAuthorized);
   const isSplashScreenVisible = useSelector(
@@ -54,7 +52,6 @@ const App = () => {
 
   const { isReady } = useAppStartup({ user, isAuthorized });
   const { updateModal, setUpdateModal } = useAppUpdateCheck({ isReady, version });
-  useAppStatusGate({ isReady, workStatus });
 
   return (
     <>

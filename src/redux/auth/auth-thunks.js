@@ -14,13 +14,11 @@ import {
   setUser,
   setUserId,
   setVersion,
-  setWorkStatus,
   setIsloadingAutologin,
   setIsGuest,
 } from './auth-actions';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getToken, setToken as storeToken, removeToken as clearStoredToken } from '../../utils/secureStorage';
-import { APP_DISABLED, APP_ENABLED, CONTENT_DISABLED } from './auth-types';
 import { showMessage } from 'react-native-flash-message';
 import { setPremiumMerchants } from '../merchant/merchant-actions';
 import { navigationRef } from '../../Navigation/RootNavigation';
@@ -350,19 +348,6 @@ export const contactUs =
       console.log(err, 'contactUs error');
     }
   };
-
-export const getAppStatus = () => async (dispatch, getState) => {
-  try {
-    const res = await authApi.getAppStatus();
-    if (res.data['enable-app'] === '0') dispatch(setWorkStatus(APP_DISABLED));
-    if (res.data['content-display'] === 'Disable')
-      dispatch(setWorkStatus(CONTENT_DISABLED));
-  } catch (e) {
-    dispatch(setWorkStatus(APP_ENABLED));
-  }
-};
-
-
 
 export const register = body => async dispatch => {
   try {
