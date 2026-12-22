@@ -43,6 +43,7 @@ import {
   DiscountCardDetailScreen,
 } from '../MainScreens/DiscountCards';
 import { StampCardsScreen } from '../MainScreens/StampCards';
+import SavingsReport from '../MainScreens/SavingsReport';
 
 const MainStack = createStackNavigator();
 
@@ -136,6 +137,7 @@ export const MainStackScreen = () => {
         name={'StampCards'}
         component={StampCardsScreen}
       />
+      <MainStack.Screen name={'SavingsReport'} component={SavingsReport} />
 
     </MainStack.Navigator>
   );

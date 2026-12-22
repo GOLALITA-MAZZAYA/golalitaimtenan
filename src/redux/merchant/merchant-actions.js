@@ -1,5 +1,6 @@
 import {
   SET_ADVERT,
+  SET_ADVERT_STATUS,
   SET_FAVORITE_OFFERS,
   SET_MERCHANT_DETAILS,
   SET_MERCHANT_OFFERS,
@@ -56,3 +57,4 @@ export const setFavoriteOffers = (favoriteOffers) => ({
 });
 
 export const setAdvert = (advert) => ({ type: SET_ADVERT, advert });
+export const setAdvertStatus = (status) => ({ type: SET_ADVERT_STATUS, status });

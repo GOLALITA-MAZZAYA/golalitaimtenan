@@ -1,6 +1,7 @@
 import { merchantApi } from './merchant-api';
 import {
   setAdvert,
+  setAdvertStatus,
   setFavoriteOffers,
   setMerchantDetails,
   setMerchantDetailsLoading,
@@ -244,7 +245,9 @@ export const getParentCategories =
 let merchantListGeneration = 0;
 
 export const getMerchantList =
-  ({ page, transform, filters = {}, onGetData }) =>
+  // onError fires when a fresh (non-'next') load fails, so the screen can
+  // offer a retry instead of presenting the failure as "No merchants found".
+  ({ page, transform, filters = {}, onGetData, onError }) =>
     async (dispatch, getState) => {
       if (page !== 'next') {
         merchantListGeneration += 1;
@@ -276,11 +279,33 @@ export const getMerchantList =
           params,
         });
 
+        // An error payload ({ error: ... }) would otherwise look like an empty
+        // list. console.warn survives the production console-stripping plugin.
+        if (!Array.isArray(merchantsRes?.data?.result)) {
+          console.warn(
+            '[MerchantList] non-list response',
+            JSON.stringify({
+              filters,
+              page: pageVal,
+              hasToken: !!token,
+              body: merchantsRes?.data,
+            }).slice(0, 1000),
+          );
+        }
+
         const merchantsData = Array.isArray(merchantsRes?.data?.result)
           ? merchantsRes.data.result
           : [];
 
         if (isStale()) {
+          return;
+        }
+
+        if (!Array.isArray(merchantsRes?.data?.result)) {
+          onGetData?.(0, params.limit);
+          if (page !== 'next') {
+            onError?.(merchantsRes?.data?.result?.error || 'invalid response');
+          }
           return;
         }
 
@@ -301,6 +326,9 @@ export const getMerchantList =
         // Avoid infinite onEndReached retries when the request fails.
         if (!isStale()) {
           onGetData?.(0, getOffsetAndLimit(1).limit);
+          if (page !== 'next') {
+            onError?.(err);
+          }
         }
       } finally {
         // A newer load owns the loading flag once this one is stale.
@@ -587,14 +615,21 @@ const filterAdvertSlot = items =>
 
 // Home screen banners are Qatar-only; Global country screens fetch their own
 // via getCountryBanners below.
-export const getAdvert = () => async (dispatch, getState) => {
-  const { token } = getState().authReducer;
-  try {
+export const getAdvert = ({ retryIfFailed = false } = {}) => async (dispatch, getState) => {
+  const { authReducer, merchantReducer } = getState();
+  const { advertStatus } = merchantReducer;
+  // Focus and foreground can arrive together. Retry only after failure;
+  // a successful empty response needs no retry.
+  if (retryIfFailed && advertStatus !== 'failed') {
+    return;
+  }
 
+  const { token } = authReducer;
+  dispatch(setAdvertStatus('loading'));
+  try {
     const res = await merchantApi.getAdvert({
       params: { token, country: 'QA' },
     });
-
 
     dispatch(
       setAdvert({
@@ -603,10 +638,10 @@ export const getAdvert = () => async (dispatch, getState) => {
         ad_3: filterAdvertSlot(res.data?.result?.ad_3),
       }),
     );
+    dispatch(setAdvertStatus('succeeded'));
   } catch (e) {
-    // Home waits on !!advert — set empty slots so a failed banner call
-    // doesn't leave the screen on an endless loader.
     dispatch(setAdvert({ ad_1: [], ad_2: [], ad_3: [] }));
+    dispatch(setAdvertStatus('failed'));
   }
 };
 

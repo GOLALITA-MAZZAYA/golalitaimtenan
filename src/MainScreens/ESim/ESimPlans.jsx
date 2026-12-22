@@ -19,7 +19,7 @@ import { colors } from '../../components/colors';
 import { useTheme } from '../../components/ThemeProvider';
 import ListNoData from '../../components/ListNoData';
 import { checkoutEsim, getEsimPackages, getEsimReturnUrl } from '../../api/esim';
-import { formatPlanLabel, formatPrice, getDestinationDisplayName, rememberEsimCheckout } from './esimUtils';
+import { formatPlanExtras, formatPlanLabel, formatPrice, getDestinationDisplayName, rememberEsimCheckout } from './esimUtils';
 import { sized } from '../../Svg';
 import InfoSvg from '../../assets/info.svg';
 import { org } from '../../org/config';
@@ -148,13 +148,22 @@ const ESimPlans = ({ navigation, route }) => {
         onPress={() => setSelectedId(id)}
         activeOpacity={0.7}
       >
-        <TypographyText
-          title={formatPlanLabel(item, t)}
-          size={15}
-          font={LUSAIL_REGULAR}
-          textColor={isDark ? colors.white : colors.black}
-          style={styles.planLabel}
-        />
+        <View style={styles.planText}>
+          <TypographyText
+            title={formatPlanLabel(item, t)}
+            size={15}
+            font={LUSAIL_REGULAR}
+            textColor={isDark ? colors.white : colors.black}
+            style={styles.planLabel}
+          />
+          <TypographyText
+            title={formatPlanExtras(item, t)}
+            size={12}
+            font={LUSAIL_REGULAR}
+            textColor={isDark ? '#8E8E93' : '#6B7280'}
+            style={styles.planExtras}
+          />
+        </View>
         <TypographyText
           title={formatPrice(item.total_price ?? item.price, item.currency)}
           size={15}
@@ -295,7 +304,9 @@ const ESimPlans = ({ navigation, route }) => {
           />
           <TypographyText
             title={`${destination.name || ''} • ${
-              selected ? formatPlanLabel(selected, t) : ''
+              selected
+                ? `${formatPlanLabel(selected, t)} • ${formatPlanExtras(selected, t)}`
+                : ''
             }`}
             size={14}
             font={LUSAIL_REGULAR}
@@ -387,9 +398,15 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     borderBottomWidth: 1,
   },
-  planLabel: {
+  planText: {
     flex: 1,
+    marginRight: 10,
+  },
+  planLabel: {
     fontWeight: '600',
+  },
+  planExtras: {
+    marginTop: 3,
   },
   planPrice: {
     fontWeight: '700',

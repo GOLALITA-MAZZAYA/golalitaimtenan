@@ -1,5 +1,6 @@
-import React, { useEffect, useRef } from 'react';
-import { View, ActivityIndicator, Platform, Linking, Animated } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { View, ActivityIndicator, AppState, Linking, Animated } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import MainLayout from '../../components/MainLayout';
 import { colors } from '../../components/colors';
 import { useTheme } from '../../components/ThemeProvider';
@@ -8,6 +9,7 @@ import useBannerPress from '../../hooks/useBannerPress';
 import { handleNotificationClick } from '../../pushNotifications/notificationClickHandler';
 import AdwertSwiper from '../../components/AdwertSwiper/AdwertSwiper';
 import { setIsSplashScreenVisible } from '../../redux/auth/auth-actions';
+import { getAdvert } from '../../redux/merchant/merchant-thunks';
 import Categories from './components/Categories';
 import NotificationModal from '../../components/NotificationModal/NotificationModal';
 import MarketingPopupModal from '../../components/MarketingPopupModal/MarketingPopupModal';
@@ -21,11 +23,13 @@ const MainScreen = ({
   advert,
   clickedNotification,
   setIsSplashScreenVisible,
+  getAdvert,
   getMarketingPopupThunk,
   hasShownMarketingPopup
 }) => {
   const { isDark } = useTheme();
-  const isLoaded = !!advert && hasShownMarketingPopup;
+  const [hasStartupTimedOut, setHasStartupTimedOut] = useState(false);
+  const isLoaded = hasShownMarketingPopup || hasStartupTimedOut;
 
   useEffect(() => {
     if (clickedNotification) {
@@ -35,7 +39,23 @@ const MainScreen = ({
 
   useEffect(() => {
     getMarketingPopupThunk();
-  }, []);
+  }, [getMarketingPopupThunk]);
+
+  useFocusEffect(
+    useCallback(() => {
+      getAdvert({ retryIfFailed: true });
+
+      let appState = AppState.currentState;
+      const subscription = AppState.addEventListener('change', nextState => {
+        if (nextState === 'active' && appState !== 'active') {
+          getAdvert({ retryIfFailed: true });
+        }
+        appState = nextState;
+      });
+
+      return () => subscription.remove();
+    }, [getAdvert]),
+  );
 
   const handleBannerPress = useBannerPress({ pageName: 'home' });
 
@@ -79,8 +99,13 @@ const MainScreen = ({
   useEffect(() => {
     if (isLoaded) {
       setIsSplashScreenVisible(false);
+      return;
     }
-  }, [isLoaded]);
+
+    // Release both the splash and the loading view if startup never settles.
+    const timeout = setTimeout(() => setHasStartupTimedOut(true), 20000);
+    return () => clearTimeout(timeout);
+  }, [isLoaded, setIsSplashScreenVisible]);
 
   if (!isLoaded) {
     return (
@@ -128,7 +153,7 @@ const MainScreen = ({
         headerHeight={64}
         contentStyle={{ flex: 1, paddingHorizontal: 20 }}
       >
-        {advert !== null && advert.ad_1 && advert.ad_1.length > 0 && (
+        {advert?.ad_1?.length > 0 && (
           <AdwertSwiper
             data={advert.ad_1}
             onBannerPress={handleBannerPress}
@@ -163,5 +188,6 @@ const mapStateToProps = state => ({
 
 export default connect(mapStateToProps, {
   setIsSplashScreenVisible,
+  getAdvert,
   getMarketingPopupThunk,
 })(MainScreen);

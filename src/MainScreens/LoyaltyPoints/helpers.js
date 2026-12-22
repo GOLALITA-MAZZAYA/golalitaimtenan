@@ -56,7 +56,7 @@ export function timeLeft(targetDateStr, language = "en") {
   return `${days}d ${hours}h ${minutes}m left`;
 };
 
-export function formatDate(datetimeStr, language = "en") {
+export function formatDate(datetimeStr, language = "en", { withYear = false } = {}) {
   const date = new Date(datetimeStr);
 
   // Zero-padding helper
@@ -78,14 +78,15 @@ export function formatDate(datetimeStr, language = "en") {
   const month = months[language][date.getMonth()];
   const hours = pad(date.getHours());
   const minutes = pad(date.getMinutes());
+  const dayMonth = withYear ? `${day} ${month} ${date.getFullYear()}` : `${day} ${month}`;
 
   if (language === "ar") {
     // Arabic format: "5 نوفمبر 14:23"
-    return `${day} ${month} ${hours}:${minutes}`;
+    return `${dayMonth} ${hours}:${minutes}`;
   }
 
-  // English format: "5 November 14:23"
-  return `${day} ${month} ${hours}:${minutes}`;
+  // English format: "5 November 14:23" (or "5 November 2026 14:23" withYear)
+  return `${dayMonth} ${hours}:${minutes}`;
 }
 
 export const removePastTimes = (times) => {

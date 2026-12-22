@@ -1,5 +1,6 @@
 import {
   SET_ADVERT,
+  SET_ADVERT_STATUS,
   SET_CATEGORIES,
   SET_CURRENT_VIDEO,
   SET_FAVORITE_OFFERS,
@@ -52,6 +53,7 @@ const initialState = {
   internationalClients: [],
   organizations: [],
   advert: null,
+  advertStatus: 'idle',
   currentVideo: 0,
 };
 
@@ -158,6 +160,8 @@ export const merchantReducer = (state = initialState, action) => {
       };
     case SET_ADVERT:
       return { ...state, advert: action.advert };
+    case SET_ADVERT_STATUS:
+      return { ...state, advertStatus: action.status };
     case SET_CURRENT_VIDEO:
       return { ...state, currentVideo: action.currentVideo };
     default:

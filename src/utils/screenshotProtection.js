@@ -1,6 +1,12 @@
 import { Platform } from 'react-native';
 import { blockScreenCapture } from 'freerasp-react-native';
 
+// Master switch for screenshot / screen-recording protection in release
+// builds. On for Etizaz (Golalita ships with it off at its client's request).
+// Setting it to false also clears Android's native FLAG_SECURE, which
+// MainActivity sets by default (see useAppSecurity).
+export const SCREENSHOT_PROTECTION_ENABLED = true;
+
 let PrivacySnapshot = require('react-native-privacy-snapshot');
 
 const enableIosPrivacySnapshot = enabled => {

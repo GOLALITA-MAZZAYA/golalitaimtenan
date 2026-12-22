@@ -48,6 +48,7 @@ import { colors } from '../../../components/colors';
 import Distance from '../../../components/Distance';
 import { TypographyText } from '../../../components/Typography';
 import {
+  SCREENSHOT_PROTECTION_ENABLED,
   disableScreenshotProtection,
   enableScreenshotProtection,
 } from '../../../utils/screenshotProtection';
@@ -511,6 +512,9 @@ export default function ARMapScreen({ route }: any) {
   /** Allow camera preview on Android (secure window) */
   useFocusEffect(
     React.useCallback(() => {
+      if (!SCREENSHOT_PROTECTION_ENABLED) {
+        return undefined;
+      }
       if (Platform.OS === 'android') {
         setSecureWindow(false);
         disableScreenshotProtection().catch(() => {});

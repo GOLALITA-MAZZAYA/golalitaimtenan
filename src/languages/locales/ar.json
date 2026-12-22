@@ -1,5 +1,53 @@
 {
   "translation": {
+    "Savings": {
+      "title": "توفيراتي",
+      "previewBanner": "معاينة — بيانات تجريبية. ستظهر توفيراتك الفعلية هنا عند إطلاق تقرير التوفير.",
+      "youSaved": "لقد وفّرت",
+      "periods": {
+        "month": "30 يوماً",
+        "quarter": "3 أشهر",
+        "year": "سنة",
+        "all": "الكل",
+        "monthCaption": "خلال آخر 30 يوماً",
+        "quarterCaption": "خلال آخر 3 أشهر",
+        "yearCaption": "خلال آخر 12 شهراً",
+        "allCaption": "منذ انضمامك إلى اعتزاز"
+      },
+      "transactions": "المعاملات",
+      "avgDiscount": "متوسط الخصم",
+      "merchants": "التجار",
+      "byCategory": "التوفير حسب الفئة",
+      "topMerchants": "أكثر التجار توفيراً",
+      "visits": "عدد الزيارات: {{count}}",
+      "history": "سجل المعاملات",
+      "retry": "إعادة المحاولة",
+      "tapForDetails": "اضغط على أي معاملة لعرض التفاصيل",
+      "empty": "لا توجد توفيرات في هذه الفترة بعد",
+      "offer": "العرض",
+      "source": "طريقة الاستخدام",
+      "billAmount": "قيمة الفاتورة",
+      "discount": "المبلغ الموفَّر",
+      "paidAmount": "المبلغ المدفوع",
+      "usedBy": "استخدمه",
+      "reference": "الرقم المرجعي",
+      "sources": {
+        "offer": "عرض",
+        "discount_card": "بطاقة خصم",
+        "voucher": "قسيمة",
+        "stamp_card": "بطاقة أختام"
+      },
+      "categories": {
+        "dining": "المطاعم",
+        "wellness": "العافية",
+        "fitness": "اللياقة",
+        "automotive": "السيارات",
+        "fashion": "الأزياء",
+        "entertainment": "الترفيه",
+        "beauty": "التجميل",
+        "electronics": "الإلكترونيات"
+      }
+    },
     "ar": {
       "loadingCategories": "جارٍ تحميل الفئات...",
       "loadingError": "خطأ في التحميل",
@@ -206,6 +254,10 @@
       "unlimited": "غير محدود",
       "unlimitedForDays": "غير محدود لمدة {{days}} أيام",
       "dataForDays": "{{data}} لمدة {{days}} أيام",
+      "dataOnly": "بيانات فقط",
+      "includesExtras": "يشمل {{extras}}",
+      "callMinutes": "{{count}} دقيقة مكالمات",
+      "smsCount": "{{count}} رسالة SMS",
       "continueToPayment": "متابعة للدفع",
       "planSheetTitle": "باقة eSIM",
       "payment": "الدفع",
@@ -633,6 +685,8 @@
       "discount": "تخفيض",
       "menu": "القائمة",
       "listNoData": "لم يتم العثور على التجار",
+      "loadFailed": "تعذّر تحميل التجار. تحقق من اتصالك وحاول مرة أخرى.",
+      "retry": "إعادة المحاولة",
       "branches": "الفروع",
       "locationWarning": "لم يتم العثور على تجار بالقرب منك",
       "contract": "العقد",

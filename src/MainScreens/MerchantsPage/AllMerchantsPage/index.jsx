@@ -88,6 +88,10 @@ const MerchantsPage = ({
   // The coordinates captured when Nearest was turned on, or null when it is
   // off. Captured once so GPS updates don't keep reloading the list.
   const [nearestLocation, setNearestLocation] = useState(null);
+  // A failed first-page load (timeout, server error) — shown as an error
+  // with Retry instead of "No merchants found". reloadKey re-runs the load.
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   // Text in the search box, and the trimmed value actually sent to the API
   // (updated after a short pause in typing, or right away on submit).
   const [searchText, setSearchText] = useState("");
@@ -365,6 +369,7 @@ const MerchantsPage = ({
     // space above wherever that stale offset now lands.
     listRef.current?.scrollToOffset({ offset: 0, animated: false });
 
+    setLoadError(false);
     getMerchantList({
       page: 1,
       filters: activeFilters,
@@ -373,8 +378,9 @@ const MerchantsPage = ({
           canGetMoreDataRef.current = false;
         }
       },
+      onError: () => setLoadError(true),
     });
-  }, [activeFilters]);
+  }, [activeFilters, reloadKey]);
 
   const data = useMemo(() => {
     const list = Array.isArray(merchants) ? merchants : [];
@@ -725,7 +731,32 @@ const MerchantsPage = ({
         }
         ListEmptyComponent={
           !isMerchantsLoading ? (
-            <ListNoData text={t("Merchants.listNoData")} />
+            loadError ? (
+              <View style={[mainStyles.centeredRow, styles.errorWrapper]}>
+                <TypographyText
+                  title={t("Merchants.loadFailed")}
+                  textColor={isDark ? colors.white : colors.darkBlue}
+                  size={13}
+                  style={styles.errorText}
+                />
+                <TouchableOpacity
+                  onPress={() => setReloadKey((k) => k + 1)}
+                  style={[
+                    styles.retryBtn,
+                    { backgroundColor: isDark ? colors.mainDarkMode : colors.darkBlue },
+                  ]}
+                >
+                  <TypographyText
+                    title={t("Merchants.retry")}
+                    textColor={isDark ? colors.mainDarkModeText : colors.white}
+                    size={13}
+                    style={styles.retryText}
+                  />
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <ListNoData text={t("Merchants.listNoData")} />
+            )
           ) : (
             <View style={[mainStyles.centeredRow, styles.loaderWrapper]}>
               <ActivityIndicator
@@ -741,6 +772,24 @@ const MerchantsPage = ({
 };
 
 const styles = StyleSheet.create({
+  errorWrapper: {
+    flexDirection: "column",
+    paddingHorizontal: 32,
+    paddingVertical: 40,
+  },
+  errorText: {
+    textAlign: "center",
+    fontWeight: "600",
+    marginBottom: 16,
+  },
+  retryBtn: {
+    paddingHorizontal: 28,
+    paddingVertical: 10,
+    borderRadius: 20,
+  },
+  retryText: {
+    fontWeight: "700",
+  },
   loaderWrapper: {
     marginVertical: 30,
   },

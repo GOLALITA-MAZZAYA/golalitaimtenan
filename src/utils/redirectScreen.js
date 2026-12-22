@@ -3,6 +3,7 @@ const REDIRECT_SCREEN_ROUTES = {
   offer_around_you: ['ARMap', { screen: 'ARHowToUse' }],
   vouchers: ['loyaltyPoints', { screen: 'loyaltyPoints-vouchers-list' }],
   explore_my_rewards: ['loyaltyPoints', { screen: 'loyaltyPoints-main' }],
+  esim: ['ESim', { screen: 'ESimLanding' }],
 };
 
 // Returns true if `redirectScreen` was recognized and navigation was performed.

@@ -117,6 +117,36 @@ const destinationLabels = destination =>
     .map(normalizeCountryLabel)
     .filter(Boolean);
 
+// Several destinations can share one country code (GB has both "United
+// Kingdom" and "Scotland"), so the first code match is not enough. Prefer the
+// destination named like the category, then the one named after the whole
+// country, and only then the first match.
+const pickDestinationForCode = (list, code, categoryLabels) => {
+  const matches = list.filter(
+    item => String(item.country_code || '').toUpperCase() === code,
+  );
+  if (matches.length <= 1) {
+    return matches[0] || null;
+  }
+
+  const byCategoryName = matches.find(item =>
+    destinationLabels(item).some(label => categoryLabels.includes(label)),
+  );
+  if (byCategoryName) {
+    return byCategoryName;
+  }
+
+  const countryName = normalizeCountryLabel(localizedRegionName(code, 'en'));
+  const byCountryName = matches.find(item =>
+    destinationLabels(item).some(
+      label =>
+        COUNTRY_NAME_TO_CODE[label] === code ||
+        (!!countryName && label === countryName),
+    ),
+  );
+  return byCountryName || matches[0];
+};
+
 export const findEsimDestinationForCategory = (category, destinations) => {
   const list = Array.isArray(destinations) ? destinations : [];
   if (!category || !list.length) {
@@ -129,15 +159,6 @@ export const findEsimDestinationForCategory = (category, destinations) => {
     .trim()
     .toUpperCase();
 
-  if (code.length === 2) {
-    const byCode = list.find(
-      item => String(item.country_code || '').toUpperCase() === code,
-    );
-    if (byCode) {
-      return byCode;
-    }
-  }
-
   const labels = [
     category.name,
     category.x_name_arabic,
@@ -146,14 +167,19 @@ export const findEsimDestinationForCategory = (category, destinations) => {
     .map(normalizeCountryLabel)
     .filter(Boolean);
 
+  if (code.length === 2) {
+    const byCode = pickDestinationForCode(list, code, labels);
+    if (byCode) {
+      return byCode;
+    }
+  }
+
   for (const label of labels) {
     const mapped = COUNTRY_NAME_TO_CODE[label];
     if (!mapped) {
       continue;
     }
-    const byAlias = list.find(
-      item => String(item.country_code || '').toUpperCase() === mapped,
-    );
+    const byAlias = pickDestinationForCode(list, mapped, labels);
     if (byAlias) {
       return byAlias;
     }
@@ -227,6 +253,24 @@ export const formatPlanLabel = (pkg, t) => {
   }
   const data = pkg?.data || '';
   return t('ESim.dataForDays', { data, days });
+};
+
+// Plans that share data and validity (e.g. "1 GB for 7 days") can differ in
+// bundled calls and SMS, so this second line tells them apart.
+export const formatPlanExtras = (pkg, t) => {
+  const minutes = Number(pkg?.voice_minutes) || 0;
+  const sms = Number(pkg?.text_count) || 0;
+  if (minutes <= 0 && sms <= 0) {
+    return t('ESim.dataOnly');
+  }
+  const parts = [];
+  if (minutes > 0) {
+    parts.push(t('ESim.callMinutes', { count: minutes }));
+  }
+  if (sms > 0) {
+    parts.push(t('ESim.smsCount', { count: sms }));
+  }
+  return t('ESim.includesExtras', { extras: parts.join(' · ') });
 };
 
 export const formatPrice = (amount, currency = 'QAR') => {

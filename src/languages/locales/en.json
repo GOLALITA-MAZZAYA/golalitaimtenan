@@ -1,5 +1,53 @@
 {
   "translation": {
+    "Savings": {
+      "title": "My Savings",
+      "previewBanner": "Preview — sample data. Real savings will appear here once the savings report is live.",
+      "youSaved": "You saved",
+      "periods": {
+        "month": "30 days",
+        "quarter": "3 months",
+        "year": "1 year",
+        "all": "All time",
+        "monthCaption": "in the last 30 days",
+        "quarterCaption": "in the last 3 months",
+        "yearCaption": "in the last 12 months",
+        "allCaption": "since you joined Etizaz"
+      },
+      "transactions": "Transactions",
+      "avgDiscount": "Avg. discount",
+      "merchants": "Merchants",
+      "byCategory": "Savings by category",
+      "topMerchants": "Top merchants",
+      "visits": "Visits: {{count}}",
+      "history": "Transaction history",
+      "retry": "Retry",
+      "tapForDetails": "Tap a transaction to see details",
+      "empty": "No savings in this period yet",
+      "offer": "Offer",
+      "source": "Redeemed via",
+      "billAmount": "Bill amount",
+      "discount": "You saved",
+      "paidAmount": "You paid",
+      "usedBy": "Used by",
+      "reference": "Reference",
+      "sources": {
+        "offer": "Offer",
+        "discount_card": "Discount card",
+        "voucher": "Voucher",
+        "stamp_card": "Stamp card"
+      },
+      "categories": {
+        "dining": "Dining",
+        "wellness": "Wellness",
+        "fitness": "Fitness",
+        "automotive": "Automotive",
+        "fashion": "Fashion",
+        "entertainment": "Entertainment",
+        "beauty": "Beauty",
+        "electronics": "Electronics"
+      }
+    },
     "ar": {
       "loadingCategories": "Loading categories...",
       "loadingError": "Loading error",
@@ -199,6 +247,10 @@
       "unlimited": "Unlimited",
       "unlimitedForDays": "Unlimited for {{days}} days",
       "dataForDays": "{{data}} for {{days}} days",
+      "dataOnly": "Data only",
+      "includesExtras": "Includes {{extras}}",
+      "callMinutes": "{{count}} mins calls",
+      "smsCount": "{{count}} SMS",
       "continueToPayment": "Continue to Payment",
       "planSheetTitle": "eSIM Plan",
       "payment": "Payment",
@@ -624,6 +676,8 @@
       "complaint": "Complaint",
       "discount": "Discount",
       "listNoData": "No merchants found",
+      "loadFailed": "Couldn't load merchants. Check your connection and try again.",
+      "retry": "Retry",
       "nearby": "Nearby",
       "alphabetical": "Alphabetical",
       "distanceFromUser": "km from you",
