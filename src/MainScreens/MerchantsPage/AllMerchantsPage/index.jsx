@@ -381,6 +381,28 @@ const MerchantsPage = ({
     return list.filter((merchant) => merchant.x_moi_show);
   }, [merchants]);
 
+  const loadNextPage = () => {
+    isFetchingMoreRef.current = true;
+
+    getMerchantList({
+      page: "next",
+      filters: { ...activeFilters },
+      onGetData: (dataLength, limit, addedCount) => {
+        if (!dataLength || dataLength < limit) {
+          canGetMoreDataRef.current = false;
+        }
+        isFetchingMoreRef.current = false;
+
+        // A full page made only of merchants already shown (the backend's
+        // paging can repeat them) leaves the list the same height, so
+        // onEndReached would not fire again: ask for the next page here.
+        if (addedCount === 0 && canGetMoreDataRef.current) {
+          loadNextPage();
+        }
+      },
+    });
+  };
+
   const fetchMoreData = () => {
     if (
       isMerchantsLoading ||
@@ -390,18 +412,7 @@ const MerchantsPage = ({
       return;
     }
 
-    isFetchingMoreRef.current = true;
-
-    getMerchantList({
-      page: "next",
-      filters: { ...activeFilters },
-      onGetData: (dataLength, limit) => {
-        if (!dataLength || dataLength < limit) {
-          canGetMoreDataRef.current = false;
-        }
-        isFetchingMoreRef.current = false;
-      },
-    });
+    loadNextPage();
   };
 
   const onViewableItemsChanged = useRef(({ viewableItems }) => {
@@ -687,7 +698,6 @@ const MerchantsPage = ({
         style={styles.merchantsList}
         data={data}
         ListHeaderComponent={listHeader}
-        extraData={data}
         renderItem={renderItem}
         keyExtractor={keyExtractor}
         showsVerticalScrollIndicator={false}
@@ -700,8 +710,8 @@ const MerchantsPage = ({
         onViewableItemsChanged={onViewableItemsChanged}
         viewabilityConfig={viewabilityConfig}
         initialNumToRender={10}
-        maxToRenderPerBatch={5}
-        windowSize={10}
+        maxToRenderPerBatch={10}
+        windowSize={15}
         removeClippedSubviews={true}
         ListFooterComponent={
           isMerchantsLoading && data.length > 0 ? (

@@ -284,14 +284,18 @@ export const getMerchantList =
           return;
         }
 
-        // Stop pagination when the page is short/empty (same rule as QLM).
-        onGetData?.(merchantsData.length, params.limit);
-
         const data = transform ? transform(merchantsData) : merchantsData;
 
         const concat = !page || pageVal === 1 ? false : true;
 
+        const prevCount = concat ? getState().merchantReducer.merchants.length : 0;
         dispatch(setMerchants({ data, concat, page: pageVal }));
+        // The reducer drops merchants already loaded from an earlier page, so
+        // this can be lower than merchantsData.length.
+        const addedCount = getState().merchantReducer.merchants.length - prevCount;
+
+        // Stop pagination when the page is short/empty (same rule as QLM).
+        onGetData?.(merchantsData.length, params.limit, addedCount);
       } catch (err) {
         console.error('[MerchantList] /user/category/merchant/lists ERROR:', err);
         // Avoid infinite onEndReached retries when the request fails.

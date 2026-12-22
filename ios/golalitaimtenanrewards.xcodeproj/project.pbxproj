@@ -11,9 +11,9 @@
 		13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB51A68108700A75B9A /* Images.xcassets */; };
 		13B3B43255A3D792042BBBD5 /* Pods_golalitaimtenanrewards.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 22DD2DB6EB339E55976B3966 /* Pods_golalitaimtenanrewards.framework */; };
 		761780ED2CA45674006654EE /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761780EC2CA45674006654EE /* AppDelegate.swift */; };
-		A1B2C3D42D040001006654EE /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D42D040002006654EE /* SceneDelegate.swift */; };
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
 		8E22472DEAC244BF867220D8 /* BootSplash.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = E60F58B2D12D4EACBF550365 /* BootSplash.storyboard */; };
+		A1B2C3D42D040001006654EE /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D42D040002006654EE /* SceneDelegate.swift */; };
 		C1402D591A264CACDC7F206F /* ExpoModulesProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED2DB42354684D1457C1D9D6 /* ExpoModulesProvider.swift */; };
 		CE9964942E6DAC1400DFCC1E /* Baloo-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = CE9964932E6DAC1400DFCC1E /* Baloo-Bold.ttf */; };
 		CE9964962E6DAC2200DFCC1E /* Baloo-ExtraBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = CE9964952E6DAC2200DFCC1E /* Baloo-ExtraBold.ttf */; };
@@ -33,8 +33,8 @@
 		3B4392A12AC88292D35C810B /* Pods-golalitaimtenanrewards.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-golalitaimtenanrewards.debug.xcconfig"; path = "Target Support Files/Pods-golalitaimtenanrewards/Pods-golalitaimtenanrewards.debug.xcconfig"; sourceTree = "<group>"; };
 		5709B34CF0A7D63546082F79 /* Pods-golalitaimtenanrewards.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-golalitaimtenanrewards.release.xcconfig"; path = "Target Support Files/Pods-golalitaimtenanrewards/Pods-golalitaimtenanrewards.release.xcconfig"; sourceTree = "<group>"; };
 		761780EC2CA45674006654EE /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = golalitaimtenanrewards/AppDelegate.swift; sourceTree = "<group>"; };
-		A1B2C3D42D040002006654EE /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SceneDelegate.swift; path = golalitaimtenanrewards/SceneDelegate.swift; sourceTree = "<group>"; };
 		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = golalitaimtenanrewards/LaunchScreen.storyboard; sourceTree = "<group>"; };
+		A1B2C3D42D040002006654EE /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SceneDelegate.swift; path = golalitaimtenanrewards/SceneDelegate.swift; sourceTree = "<group>"; };
 		B60243C70DB940B7A3D333D5 /* Colors.xcassets */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = folder.assetcatalog; name = Colors.xcassets; path = golalitaimtenanrewards/Colors.xcassets; sourceTree = "<group>"; };
 		CE9964922E6DABE100DFCC1E /* golalitaimtenanrewards.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; name = golalitaimtenanrewards.entitlements; path = golalitaimtenanrewards/golalitaimtenanrewards.entitlements; sourceTree = "<group>"; };
 		CE9964932E6DAC1400DFCC1E /* Baloo-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Baloo-Bold.ttf"; path = "../assets/fonts/Baloo-Bold.ttf"; sourceTree = "<group>"; };
@@ -367,7 +367,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = golalitaimtenanrewards/golalitaimtenanrewards.entitlements;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = V83QSUA898;
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = golalitaimtenanrewards/Info.plist;
@@ -403,7 +403,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = golalitaimtenanrewards/golalitaimtenanrewards.entitlements;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = V83QSUA898;
 				INFOPLIST_FILE = golalitaimtenanrewards/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.1;

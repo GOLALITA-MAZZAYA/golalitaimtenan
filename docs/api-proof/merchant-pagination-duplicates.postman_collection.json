@@ -1,0 +1,201 @@
+{
+  "info": {
+    "name": "Merchant list pagination - duplicate merchants proof",
+    "description": "Proves that POST /go/api/user/category/merchant/lists returns the same merchant on more than one page (LIMIT/OFFSET ordered by x_sequence only).\n\nSet the collection variables `login` and `password`, then run the whole collection in the Runner (or `postman collection run`). Request 3 repeats itself, one page at a time, until a short page comes back, and the last run prints the summary in the test results and the console.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://www.golalita.com/go/api"
+    },
+    {
+      "key": "orgCode",
+      "value": "qcb"
+    },
+    {
+      "key": "login",
+      "value": ""
+    },
+    {
+      "key": "password",
+      "value": ""
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "search",
+      "value": "a"
+    },
+    {
+      "key": "limit",
+      "value": "20"
+    },
+    {
+      "key": "maxPages",
+      "value": "40"
+    },
+    {
+      "key": "offset",
+      "value": "0"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Login (get token)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const r = pm.response.json().result || {};",
+              "pm.test('login returned a token', () => pm.expect(r.token, JSON.stringify(r)).to.be.a('string'));",
+              "pm.collectionVariables.set('token', r.token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/user/get_token/{{orgCode}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"params\": {\n    \"login\": \"{{login}}\",\n    \"password\": \"{{password}}\",\n    \"device_type\": \"android\"\n  }\n}"
+        }
+      }
+    },
+    {
+      "name": "2. Same page twice (offset 40) - order should be identical",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const v = k => pm.collectionVariables.get(k);",
+              "const ids = (pm.response.json().result || []).map(m => m.merchant_id);",
+              "pm.sendRequest({",
+              "  url: v('baseUrl') + '/user/category/merchant/lists',",
+              "  method: 'POST',",
+              "  header: { 'Content-Type': 'application/json' },",
+              "  body: { mode: 'raw', raw: JSON.stringify({ params: { token: v('token'), merchant_name: v('search'), offset: 40, limit: Number(v('limit')), x_org_linked: v('orgCode') } }) }",
+              "}, (err, res) => {",
+              "  const ids2 = (res.json().result || []).map(m => m.merchant_id);",
+              "  const onlyFirst = ids.filter(id => !ids2.includes(id));",
+              "  console.log('offset 40, call 1:', ids.join(','));",
+              "  console.log('offset 40, call 2:', ids2.join(','));",
+              "  console.log('in call 1 but not in call 2:', onlyFirst.join(',') || 'none');",
+              "  pm.test('the same offset returns the same merchants (fails = unstable ordering)', () => {",
+              "    pm.expect(ids2).to.eql(ids);",
+              "  });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/user/category/merchant/lists",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"params\": {\n    \"token\": \"{{token}}\",\n    \"merchant_name\": \"{{search}}\",\n    \"offset\": 40,\n    \"limit\": {{limit}},\n    \"x_org_linked\": \"{{orgCode}}\"\n  }\n}"
+        }
+      }
+    },
+    {
+      "name": "3. Page through the search results (loops)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.collectionVariables.get('seenIds')) {",
+              "  pm.collectionVariables.set('offset', '0');",
+              "  pm.collectionVariables.set('seenIds', '[]');",
+              "  pm.collectionVariables.set('rowsTotal', '0');",
+              "  pm.collectionVariables.set('dupLog', '[]');",
+              "}"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const limit = Number(pm.collectionVariables.get('limit'));",
+              "const offset = Number(pm.collectionVariables.get('offset'));",
+              "const page = offset / limit + 1;",
+              "const rows = pm.response.json().result || [];",
+              "const seen = new Set(JSON.parse(pm.collectionVariables.get('seenIds')));",
+              "const dupLog = JSON.parse(pm.collectionVariables.get('dupLog'));",
+              "const repeated = rows.map(m => m.merchant_id).filter(id => seen.has(id));",
+              "rows.forEach(m => seen.add(m.merchant_id));",
+              "const rowsTotal = Number(pm.collectionVariables.get('rowsTotal')) + rows.length;",
+              "if (repeated.length) dupLog.push({ page, offset, repeated });",
+              "console.log(`page ${page} offset ${offset}: got ${rows.length}, already seen on an earlier page: ${repeated.length} ${repeated.join(',')}`);",
+              "",
+              "pm.test(`page ${page} (offset ${offset}) has no merchant from an earlier page`, () => {",
+              "  pm.expect(repeated, `repeated merchant_ids: ${repeated.join(',')}`).to.be.empty;",
+              "});",
+              "",
+              "const done = rows.length < limit || page >= Number(pm.collectionVariables.get('maxPages'));",
+              "if (done) {",
+              "  const summary = {",
+              "    search: pm.collectionVariables.get('search'),",
+              "    pages: page,",
+              "    rowsReturned: rowsTotal,",
+              "    uniqueMerchants: seen.size,",
+              "    repeatedRows: rowsTotal - seen.size,",
+              "    pagesWithRepeats: dupLog",
+              "  };",
+              "  console.log('SUMMARY', JSON.stringify(summary, null, 2));",
+              "  pm.test(`SUMMARY: ${rowsTotal} rows returned, only ${seen.size} unique merchants (${rowsTotal - seen.size} repeats)`, () => {",
+              "    pm.expect(rowsTotal - seen.size).to.eql(0);",
+              "  });",
+              "  pm.collectionVariables.unset('seenIds');",
+              "  pm.execution.setNextRequest(null);",
+              "} else {",
+              "  pm.collectionVariables.set('offset', String(offset + limit));",
+              "  pm.collectionVariables.set('seenIds', JSON.stringify([...seen]));",
+              "  pm.collectionVariables.set('rowsTotal', String(rowsTotal));",
+              "  pm.collectionVariables.set('dupLog', JSON.stringify(dupLog));",
+              "  pm.execution.setNextRequest(pm.info.requestName);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/user/category/merchant/lists",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"params\": {\n    \"token\": \"{{token}}\",\n    \"merchant_name\": \"{{search}}\",\n    \"offset\": {{offset}},\n    \"limit\": {{limit}},\n    \"x_org_linked\": \"{{orgCode}}\"\n  }\n}"
+        }
+      }
+    }
+  ]
+}

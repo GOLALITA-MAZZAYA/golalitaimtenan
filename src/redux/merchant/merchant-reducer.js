@@ -55,6 +55,25 @@ const initialState = {
   currentVideo: 0,
 };
 
+// The merchant list API pages with LIMIT/OFFSET ordered by x_sequence alone,
+// and many merchants share a sequence, so the same merchant can come back on
+// two pages. Duplicate merchant_ids become duplicate FlatList keys, which
+// blanks and flickers the list while scrolling, so merchants already loaded
+// are dropped from the next page.
+const merchantKey = (merchant) => merchant?.merchant_id ?? merchant?.id;
+
+const appendUniqueMerchants = (current = [], next = []) => {
+  const seen = new Set(current.map(merchantKey));
+  const unique = next.filter((merchant) => {
+    const key = merchantKey(merchant);
+    if (key == null) return true;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  return unique.length ? current.concat(unique) : current;
+};
+
 export const merchantReducer = (state = initialState, action) => {
   switch (action.type) {
     case SET_MERCHANTS:
@@ -62,7 +81,7 @@ export const merchantReducer = (state = initialState, action) => {
 
       return {
         ...state,
-        merchants: concat ? state.merchants.concat(data) : data,
+        merchants: concat ? appendUniqueMerchants(state.merchants, data) : data,
         searchedMerchants: [],
         merchantsPage: page,
       };
