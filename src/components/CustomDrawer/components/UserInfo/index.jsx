@@ -12,9 +12,9 @@ import { useQuery } from "react-query";
 import { getSavingsDashboard } from "../../../../api/savings";
 import { IS_PRODUCTION } from "../../../../constants";
 
-// Hidden for now. Set to true to bring back the "Total Saving" row, which is
-// the only way into the My Savings screen (SavingsReport).
-const SHOW_DRAWER_SAVING = false;
+// Set to false to hide the "Total Saving" row, which is the only way into the
+// My Savings screen (SavingsReport).
+const SHOW_DRAWER_SAVING = true;
 
 // Returns null when there's no usable number, so the row can be hidden.
 const parseSaving = (value) => {
