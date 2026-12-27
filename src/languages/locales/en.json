@@ -24,6 +24,8 @@
       "retry": "Retry",
       "tapForDetails": "Tap a transaction to see details",
       "empty": "No savings in this period yet",
+      "disclaimerTitle": "Disclaimer:",
+      "disclaimer": "The figures presented are based on average and median values and may vary from the actual transaction values and usage of rewards and offers.",
       "offer": "Offer",
       "source": "Redeemed via",
       "billAmount": "Bill amount",

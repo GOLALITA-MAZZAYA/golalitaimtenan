@@ -5,6 +5,7 @@ import {
   Image,
   RefreshControl,
   StyleSheet,
+  Text,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -358,6 +359,23 @@ const SavingsReport = () => {
     );
   };
 
+  const renderFooter = () => (
+    <View>
+      {isFetchingNextPage && <ActivityIndicator color={accent} style={{ marginVertical: 16 }} />}
+      <TypographyText
+        title={
+          <>
+            <Text style={styles.bold}>{t("Savings.disclaimerTitle")}</Text> {t("Savings.disclaimer")}
+          </>
+        }
+        textColor={secondaryText}
+        size={11}
+        font={LUSAIL_REGULAR}
+        style={[styles.disclaimer, { textAlign }]}
+      />
+    </View>
+  );
+
   const renderBody = () => {
     if (isLoading) return <FullScreenLoader />;
 
@@ -382,7 +400,7 @@ const SavingsReport = () => {
         ListEmptyComponent={
           <TypographyText title={t("Savings.empty")} textColor={secondaryText} size={14} font={LUSAIL_REGULAR} style={[styles.center, { marginTop: 40 }]} />
         }
-        ListFooterComponent={isFetchingNextPage ? <ActivityIndicator color={accent} style={{ marginVertical: 16 }} /> : null}
+        ListFooterComponent={renderFooter()}
         onEndReached={onEndReached}
         onEndReachedThreshold={0.4}
         refreshControl={<RefreshControl refreshing={isRefetching && !isFetchingNextPage} onRefresh={onRefresh} tintColor={accent} />}
@@ -503,6 +521,10 @@ const styles = StyleSheet.create({
   detailValue: {
     flexShrink: 1,
     marginHorizontal: 8,
+  },
+  disclaimer: {
+    marginTop: 16,
+    lineHeight: 16,
   },
   centerBox: {
     flex: 1,
