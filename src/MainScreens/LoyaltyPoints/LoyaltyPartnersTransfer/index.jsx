@@ -60,7 +60,7 @@ const LoyaltyPartnersTransfer = ({route, navigation}) => {
       >
         <ScrollView contentContainerStyle={styles.contentContainerStyle} showsVerticalScrollIndicator={false}>
 
-       <View style={[styles.logoBlock,{backgroundColor: colors.loyaltyCardBackground, borderColor: colors.loyaltyMainBorder}]}>
+       <View style={[styles.logoBlock,{flexDirection: isRTL() ? 'row-reverse' : 'row', backgroundColor: colors.loyaltyCardBackground, borderColor: colors.loyaltyMainBorder}]}>
 
           <Image source={{uri: partner.merchant_logo}} style={styles.logo} contentFit="cover"/>
 
@@ -169,10 +169,12 @@ const styles = StyleSheet.create({
     paddingBottom: 140
   },
   logoBlock: {
-     flexDirection: 'row',
+     alignItems: 'center',
+     gap: 12,
      marginTop: 20,
      width: '100%',
-     height: 136,
+     // minHeight, so the card grows when the text wraps to more lines.
+     minHeight: 136,
      borderWidth: 1,
      borderRadius: 38,
      padding: 24
@@ -180,12 +182,10 @@ const styles = StyleSheet.create({
   logo: {
     width: 80,
     height: 80,
-    borderRadius: 14,
-    marginRight: 10
+    borderRadius: 14
   },
   title: {
-     flex: 1,
-     paddingRight: 5
+     flex: 1
   },
   container: {
     marginTop: 20
