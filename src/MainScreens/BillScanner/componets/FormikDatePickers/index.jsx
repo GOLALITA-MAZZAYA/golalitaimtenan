@@ -10,6 +10,8 @@ import CustomCalendar from '../../../../components/CustomDateCalendar';
 import {colors} from '../../../../components/colors';
 import {BALOO_2} from '../../../../redux/types';
 import {isRTL} from '../../../../../utils';
+import { showMessage } from 'react-native-flash-message';
+import { isFutureBill } from '../../billDateTime';
 
 const getDateString = date => {
   if (!date.getFullYear) return '';
@@ -53,7 +55,35 @@ const FormikDatePickers = () => {
 
   return (
     <Field>
-      {({ form: { setFieldValue, errors, values } }) => {
+      {({ form: { setFieldValue, errors, values, submitCount } }) => {
+        const showFutureError = () =>
+          showMessage({ type: 'danger', message: t('BillScanner.futureDateTime') });
+
+        const handleDate = value => {
+          const date = getDateString(value);
+          setFieldValue('date', date);
+
+          // The time was fine for the previous date but is still to come today.
+          if (values.time && isFutureBill(date, values.time)) {
+            setFieldValue('time', '');
+            showFutureError();
+          }
+        };
+
+        // Android's time picker ignores maximumDate, so check here too.
+        const handleTime = value => {
+          setIsReturnDateVisible(false);
+          const time = getTimeString(value);
+
+          if (isFutureBill(values.date, time)) {
+            showFutureError();
+            return;
+          }
+          setFieldValue('time', time);
+        };
+
+        const isToday = values.date === getDateString(new Date());
+
         return (
            <>
           <View style={[styles.wrapper,{flexDirection: isRtl ? 'row-reverse': 'row'}]}>
@@ -117,25 +147,22 @@ const FormikDatePickers = () => {
             </View>
 
 
-            <CustomCalendar isVisible={isDateModalVisible} setIsVisible={setIsDateModalVisible} onApply={(date) =>setFieldValue('date', getDateString(date))}/>
+            <CustomCalendar isVisible={isDateModalVisible} setIsVisible={setIsDateModalVisible} onApply={handleDate} pastOnly/>
 
    
             <DateTimePickerModal
               isVisible={isReturnDateVisible}
               mode="time"
-              onConfirm={date => {
-                setFieldValue('time', getTimeString(date));
-                setIsReturnDateVisible(false);
-              }}
+              onConfirm={handleTime}
               onCancel={() => {
                 setIsReturnDateVisible(false);
               }}
               minimumDate={getTimeAsDate(0, 0)}
-              maximumDate={getTimeAsDate(23, 59)}
+              maximumDate={isToday ? new Date() : getTimeAsDate(23, 59)}
               is24Hour={true}
             />
           </View>
-          {(errors['date'] || errors['time']) &&  (
+          {submitCount > 0 && (errors['date'] || errors['time']) &&  (
                 <TypographyText
                     title={`${errors['date'] || errors['time']}`}
                     textColor={"#FF406E"}

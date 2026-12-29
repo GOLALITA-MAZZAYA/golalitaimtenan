@@ -13,7 +13,7 @@ const HistoryTab = () => {
 
   return (
     <FlatList
-      data={!isLoading ? data : []}
+      data={!isLoading && Array.isArray(data) ? data : []}
       keyExtractor={(item, index) => item.code || String(index)}
       initialNumToRender={10}
       maxToRenderPerBatch={10}

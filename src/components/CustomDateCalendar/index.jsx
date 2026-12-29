@@ -27,7 +27,9 @@ export default function CustomCalendar({
   modes = true,
   setIsVisible,
   onChange,
-  label
+  label,
+  // Bookings allow today onwards; pastOnly allows today and earlier instead.
+  pastOnly = false
 }) {
   const [currentMonth, setCurrentMonth] = useState(initialDate)
   const [selectedDate, setSelectedDate] = useState(initialDate)
@@ -65,9 +67,9 @@ export default function CustomCalendar({
                      </View>}
       
 
-                     {mode === 'calendar' && <Days currentMonth={currentMonth} selectedDate={selectedDate} setSelectedDate={handleChange} cellSize={SCREEN_WIDTH * 0.12} />  } 
-                     {mode === 'month' && modes && <Months currentMonth={currentMonth} setCurrentMonth={setCurrentMonth} setMode={setMode} />}
-                     {mode === 'year' && modes && <Years currentMonth={currentMonth} setCurrentMonth={setCurrentMonth} setMode={setMode} setYear={setYear}/>}
+                     {mode === 'calendar' && <Days pastOnly={pastOnly} currentMonth={currentMonth} selectedDate={selectedDate} setSelectedDate={handleChange} cellSize={SCREEN_WIDTH * 0.12} />  } 
+                     {mode === 'month' && modes && <Months pastOnly={pastOnly} currentMonth={currentMonth} setCurrentMonth={setCurrentMonth} setMode={setMode} />}
+                     {mode === 'year' && modes && <Years pastOnly={pastOnly} currentMonth={currentMonth} setCurrentMonth={setCurrentMonth} setMode={setMode} setYear={setYear}/>}
                </View>
                </View>
     )
@@ -88,9 +90,9 @@ export default function CustomCalendar({
                         <Modes currentMonth={currentMonth} setMode={setMode}/>
                      </View>
 
-                     {mode === 'calendar' && <Days currentMonth={currentMonth} selectedDate={selectedDate} setSelectedDate={setSelectedDate}/> }
-                     {mode === 'month' && <Months currentMonth={currentMonth} setCurrentMonth={setCurrentMonth} setMode={setMode} />}
-                     {mode === 'year' && <Years currentMonth={currentMonth} setCurrentMonth={setCurrentMonth} setMode={setMode} setYear={setYear}/>}
+                     {mode === 'calendar' && <Days pastOnly={pastOnly} currentMonth={currentMonth} selectedDate={selectedDate} setSelectedDate={setSelectedDate}/> }
+                     {mode === 'month' && <Months pastOnly={pastOnly} currentMonth={currentMonth} setCurrentMonth={setCurrentMonth} setMode={setMode} />}
+                     {mode === 'year' && <Years pastOnly={pastOnly} currentMonth={currentMonth} setCurrentMonth={setCurrentMonth} setMode={setMode} setYear={setYear}/>}
                </View>
                  
                      <TouchableOpacity

@@ -6,10 +6,20 @@ import Header from "../../../components/Header";
 import { useTranslation } from "react-i18next";
 import ListTab from "./ListTab";
 import CategoriesSelect from "./ListTab/CategoriesSelect";
+import HistoryTab from "./HistoryTab";
+import Tabs from "../../../components/Tabs";
+import useRewardPointsEnabled from "../../../hooks/useRewardPointsEnabled";
+import VouchersSvg from '../../../assets/loyaltyPoints/vouchers/vouchers.svg';
+import TimeSvg from '../../../assets/loyaltyPoints/products/time.svg';
 
 const LoyaltyVouchersHistory = () => {
   const { t } = useTranslation();
   const [categoryId, setCategoryId] = useState(undefined);
+  const [activeTab, setActiveTab] = useState('vouchers-list');
+  // The category picker unmounts with its tab, so "only auto-open once" has to
+  // live here or it would reopen on every switch back to the Products tab.
+  const [autoOpenCategory, setAutoOpenCategory] = useState(true);
+  const rewardPointsEnabled = useRewardPointsEnabled();
 
   return (
     <MainLayout
@@ -19,14 +29,42 @@ const LoyaltyVouchersHistory = () => {
           label={t('LoyaltyVouchers.title')}
           btns={['back']}
           rightChildren={
-            <CategoriesSelect onSubmit={setCategoryId} autoOpen={true} />
+            activeTab === 'vouchers-list' ? (
+              <CategoriesSelect onSubmit={setCategoryId} autoOpen={autoOpenCategory} />
+            ) : null
           }
         />
       }
       headerHeight={50}
       contentStyle={styles.contentStyle}
     >
-      <ListTab categoryId={categoryId} />
+      {rewardPointsEnabled ? (
+        <Tabs defaultActiveTab="vouchers-list" style={styles.tabsWrapper} onTabChange={setActiveTab}>
+          <Tabs.TabWithIcon
+            name="vouchers-list"
+            title={t('LoyaltyVouchers.products')}
+            icon={<VouchersSvg />}
+          />
+          <Tabs.TabWithIcon
+            name="vouchers-history"
+            title={t('LoyaltyVouchers.history')}
+            icon={<TimeSvg />}
+          />
+
+          <Tabs.Content name="vouchers-list">
+            <ListTab
+              categoryId={categoryId}
+              onLeaveTab={() => setAutoOpenCategory(false)}
+            />
+          </Tabs.Content>
+
+          <Tabs.Content name="vouchers-history">
+            <HistoryTab />
+          </Tabs.Content>
+        </Tabs>
+      ) : (
+        <ListTab categoryId={categoryId} />
+      )}
     </MainLayout>
   )
 };
@@ -41,6 +79,10 @@ const styles = StyleSheet.create({
   },
   banners: {
     alignSelf: 'center'
+  },
+  tabsWrapper: {
+    marginHorizontal: 20,
+    marginTop: 30
   }
 });
 

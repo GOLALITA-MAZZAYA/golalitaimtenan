@@ -1239,9 +1239,10 @@
       "redeem": "Redeem",
       "points": "Points",
       "pointsEarn": "Earn points",
-      "availablePoints": "Availalble points"
+      "availablePoints": "Available points"
     },
     "BillScanner": {
+      "futureDateTime": "The bill date and time can't be in the future.",
       "merchantsLabel": "Merchants",
       "scanBillLabel": "Scan bill",
       "discountLabel": "Discount %",
@@ -1276,8 +1277,15 @@
       "userInformation": "User Information"
     },
     "BillScannerInfo": {
-      "title": "Hello !",
-      "description": "This feature lets you earn points by submitting your purchase details.Tap Start to open the form, then fill in the required information including the merchant name, purchase date, and total price. Upload a clear photo of your bill to complete the submission. Once your form is submitted and verified, you will earn points that can be used for rewards"
+      "title": "How it works?",
+      "description": "Earn points by sending us the bill from your purchase.",
+      "steps": [
+        "Tap Start to open the Scan Bill form.",
+        "Take a clear photo of your bill, or choose one from your gallery.",
+        "Select the merchant, then enter the bill date, time, discount and amount.",
+        "Allow location access when asked, then tap Save.",
+        "Once your bill is verified, you will earn points that you can use for rewards."
+      ]
     },
     "CodePush": {
       "updateInfo": "Update available",

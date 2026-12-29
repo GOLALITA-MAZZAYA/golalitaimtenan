@@ -1,22 +1,16 @@
 import { FlatList, StyleSheet } from "react-native";
-import { useMemo } from "react";
 import MainLayout from "../../../components/MainLayout";
 import Header from "../../../components/Header";
-import { getCategories } from "./config";
 import { useTranslation } from "react-i18next";
 import RedeemGridCard from "../common/RedeemGridCard";
 import { useTheme } from "../../../components/ThemeProvider";
-import useLoyaltyCategoriesVisibility from "../../../hooks/useLoyaltyCategoriesVisibility";
+import useLoyaltyCategories from "../../../hooks/useLoyaltyCategories";
+import FullScreenLoader from "../../../components/Loaders/FullScreenLoader";
 
 const LoyaltyPointsRedeemCategories = () => {
   const { t } = useTranslation();
   const { isDark } = useTheme();
-  const { isCategoryVisible } = useLoyaltyCategoriesVisibility();
-
-  const data = useMemo(
-    () => getCategories(isDark).filter(item => isCategoryVisible(item.categoryKey)),
-    [isDark, isCategoryVisible],
-  );
+  const { loading, categories } = useLoyaltyCategories();
 
   return (
     <MainLayout
@@ -28,12 +22,13 @@ const LoyaltyPointsRedeemCategories = () => {
       contentStyle={styles.contentStyle}
     >
       <FlatList
-        data={data}
+        data={categories}
         keyExtractor={(item) => item.categoryKey}
         numColumns={3}
         columnWrapperStyle={styles.columnWrapperStyle}
         contentContainerStyle={styles.contentContainerStyle}
         showsVerticalScrollIndicator={false}
+        ListEmptyComponent={loading ? <FullScreenLoader /> : null}
         renderItem={({ item }) => (
           <RedeemGridCard {...item} isDark={isDark} />
         )}

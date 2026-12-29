@@ -30,6 +30,7 @@ import useDrawerMenuVisibility from '../../../../hooks/useDrawerMenuVisibility';
 import { DRAWER_SCREEN_NAMES } from '../../drawerConfig';
 import { showMessage } from 'react-native-flash-message';
 import useIsGuest from '../../../../hooks/useIsGuest';
+import useRewardPointsEnabled from '../../../../hooks/useRewardPointsEnabled';
 
 // Every drawer item routes through RootNavigation's global navigate() — the
 // same function every other screen/thunk/deep-link in the app uses to reach
@@ -40,6 +41,7 @@ const DrawerItemList = ({ routeName }) => {
   const { isDark } = useTheme();
   const isMainUser = useSelector(state => state.authReducer.isMainUser);
   const isGuest = useIsGuest();
+  const rewardPointsEnabled = useRewardPointsEnabled();
   const { t, i18n } = useTranslation();
   const { loading: menuLoading, isScreenVisible } = useDrawerMenuVisibility();
 
@@ -129,7 +131,6 @@ const DrawerItemList = ({ routeName }) => {
       onPress: () => navigate('AiChat'),
     },
     {
-      screenName: DRAWER_SCREEN_NAMES.LOYALTY_POINTS,
       route: 'loyaltyPoints',
       icon: () => <GopointIcon style={styles.iconWrapper} />,
       title: t('Drawer.loyaltyPoints'),
@@ -137,6 +138,8 @@ const DrawerItemList = ({ routeName }) => {
         navigate('loyaltyPoints', {
           screen: 'loyaltyPoints-main',
         }),
+      // No screenName: useRewardPointsEnabled alone decides, from the menu API.
+      hidden: !rewardPointsEnabled,
     },
     {
       screenName: DRAWER_SCREEN_NAMES.DISCOUNT_CARDS,
@@ -200,6 +203,7 @@ const DrawerItemList = ({ routeName }) => {
   }, [
     isMainUser,
     isGuest,
+    rewardPointsEnabled,
     i18n.language,
     isDark,
     isScreenVisible,

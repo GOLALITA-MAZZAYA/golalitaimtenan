@@ -19,6 +19,7 @@ const LoyaltyPointsTransactions = () => {
     data,
     isLoading,
     isError,
+    error,
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage
@@ -29,6 +30,11 @@ const LoyaltyPointsTransactions = () => {
       getNextPageParam: (lastPage) => lastPage.nextPage,
     }
   );
+
+  // The list looks the same when empty and when the request failed.
+  if (__DEV__ && isError) {
+    console.warn('loyalty transactions failed:', error?.message);
+  }
 
   const transactions = data?.pages.flatMap(page => page.data) || [];
 

@@ -69,12 +69,35 @@ export const getCategories = (isDark) => {
 
 const normalizeCategory = value => String(value || '').toLowerCase().trim();
 
-export const isLoyaltyCategoryVisible = (categoryKey, categories = []) => {
-    if (!categoryKey || !categories.length) {
-        return true;
+const text = value => (typeof value === 'string' ? value.trim() : '');
+
+// Applies the admin panel's list (loyalty_categories/v2) to the built-in
+// categories: which ones show, their order, text, icon and featured flag.
+// Blank values keep the built-in ones. Keys with no built-in category are
+// skipped, because the app has no screen to open for them.
+export const mergeCategories = (apiCategories, isDark, language) => {
+    const builtIn = getCategories(isDark);
+
+    if (!Array.isArray(apiCategories)) {
+        return builtIn;
     }
 
-    const normalizedCategories = categories.map(normalizeCategory);
+    const lang = String(language || '').startsWith('ar') ? 'ar' : 'en';
 
-    return normalizedCategories.includes(normalizeCategory(categoryKey));
+    return [...apiCategories]
+        .sort((a, b) => (Number(a?.sequence) || 0) - (Number(b?.sequence) || 0))
+        .map(item => {
+            const base = builtIn.find(
+                ({ categoryKey }) => normalizeCategory(categoryKey) === normalizeCategory(item?.key),
+            );
+
+            return base && {
+                ...base,
+                title: text(item[`title_${lang}`]) || base.title,
+                description: text(item[`description_${lang}`]),
+                iconUrl: text(item.icon_url),
+                isFeatured: item.is_featured === true,
+            };
+        })
+        .filter(Boolean);
 };

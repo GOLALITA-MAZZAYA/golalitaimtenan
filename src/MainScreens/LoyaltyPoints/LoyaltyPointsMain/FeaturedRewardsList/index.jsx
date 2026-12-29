@@ -12,37 +12,70 @@ import { isRTL } from "../../../../../utils";
 import { useTheme } from "../../../../components/ThemeProvider";
 import { navigate } from "../../../../Navigation/RootNavigation";
 import { BALOO_BOLD, BALOO_MEDIUM } from "../../../../redux/types";
+import useLoyaltyCategories from "../../../../hooks/useLoyaltyCategories";
+import RewardCategoryIcon from "../../common/RewardCategoryIcon";
 
-const getFeaturedRewardsList = (isDark) => {
-  return [
-    {
-      title: i18next.t('LoyaltyMain.travel'),
-      description: i18next.t('LoyaltyMain.useYourPoints'),
-      btnText: i18next.t('LoyaltyTravel.select'),
-      onPress: () => navigate('loyaltyPoints-travel-list'),
-      source: isDark
-        ? require('../../../../assets/loyaltyPoints/categories/travelx2.png')
-        : require('../../../../assets/loyaltyPoints/categories/travel_lightx2.png'),
-    },
-    {
-      image: <BagSvg />,
-      title: i18next.t('LoyaltyMain.shop'),
-      description: i18next.t('LoyaltyMain.exploreTheStore'),
-      btnText: i18next.t('LoyaltyMain.explore'),
-      onPress: () => navigate('loyaltyPoints-goods-list'),
-    },
-  ];
+// Artwork and copy that differ from the shared category config.
+const getCardOverrides = (isDark) => ({
+  Travel: {
+    btnText: i18next.t('LoyaltyTravel.select'),
+    source: isDark
+      ? require('../../../../assets/loyaltyPoints/categories/travelx2.png')
+      : require('../../../../assets/loyaltyPoints/categories/travel_lightx2.png'),
+    imageStyle: null,
+  },
+  Shop: {
+    description: i18next.t('LoyaltyMain.exploreTheStore'),
+    // The bag artwork is brown; light mode uses the theme-coloured category icon.
+    ...(isDark && { image: <BagSvg />, source: null }),
+  },
+});
+
+// Categories marked is_featured in the admin panel.
+const getFeaturedRewardsList = (categories, isDark) => {
+  const overrides = getCardOverrides(isDark);
+
+  return categories
+    .filter(({ isFeatured }) => isFeatured)
+    .map(({ categoryKey, title, description, icon, iconUrl, onPress }) => {
+      const card = {
+        categoryKey,
+        title,
+        onPress,
+        description: i18next.t('LoyaltyMain.useYourPoints'),
+        btnText: i18next.t('LoyaltyMain.explore'),
+        source: icon,
+        imageStyle: styles.categoryIcon,
+        ...overrides[categoryKey],
+      };
+
+      if (description) {
+        card.description = description;
+      }
+
+      if (iconUrl) {
+        card.image = <RewardCategoryIcon iconUrl={iconUrl} size={64} isDark={isDark} />;
+        card.source = null;
+      }
+
+      return card;
+    });
 };
 
 const FeaturedRewardsList = () => {
   const { t } = useTranslation();
   const { isDark } = useTheme();
+  const { categories } = useLoyaltyCategories();
 
   const handleSeeAllPress = () => {
     navigate('loyaltyPoints-categories');
   };
 
-  const data = getFeaturedRewardsList(isDark);
+  const data = getFeaturedRewardsList(categories, isDark);
+
+  if (!data.length) {
+    return null;
+  }
 
   return (
     <View style={styles.wrapper}>
@@ -85,7 +118,7 @@ const FeaturedRewardsList = () => {
         style={styles.list}
         contentContainerStyle={styles.contentContainer}
         data={data}
-        keyExtractor={(item) => item.title}
+        keyExtractor={(item) => item.categoryKey}
         horizontal
         showsHorizontalScrollIndicator={false}
         renderItem={({ item }) => <FeaturedRewardslistItem {...item} />}
@@ -124,6 +157,10 @@ const styles = StyleSheet.create({
   },
   contentContainer: {
     paddingHorizontal: 20,
+  },
+  categoryIcon: {
+    width: 64,
+    height: 64,
   },
 });
 

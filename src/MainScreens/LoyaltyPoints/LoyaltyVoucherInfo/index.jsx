@@ -23,6 +23,10 @@ import { daysLeftUntil } from "../../../helpers";
 import { isRTL } from "../../../../utils";
 import InfoWithTitleBlock from "../../../components/InfoWithTitleBlock";
 import Button from "../../../components/Button";
+import RewardsPointsToggle from "../common/RewardPointsToggle";
+import PointsTotal from "../common/PointsTotal";
+import useUserLoyaltyPoints from "../../../hooks/useUserLoyaltyPoints";
+import useRewardPointsEnabled from "../../../hooks/useRewardPointsEnabled";
 
 const { width } = Dimensions.get("screen");
 
@@ -35,6 +39,12 @@ const LoyaltyVoucherInfo = (props) => {
   const { voucher } = props.route.params;
   const totalValue = getVoucherTotalValue(voucher);
   const [selectedImage, setSelectedImage] = useState(null);
+  const [isPointsActivated, toggleRewardsPoints] = useState(false);
+  const { points } = useUserLoyaltyPoints();
+  const rewardPointsEnabled = useRewardPointsEnabled();
+  // Without a points price the redeem request would be sent for 0 points.
+  const canPayWithPoints = rewardPointsEnabled && voucher?.x_minimum_point > 0;
+  const payWithPoints = canPayWithPoints && isPointsActivated;
   const language = i18n.language;
 
   if (!voucher) {
@@ -130,7 +140,9 @@ const LoyaltyVoucherInfo = (props) => {
           />
 
           <View style={[styles.infoCards, { flexDirection: isRTL() ? 'row-reverse' : 'row' }]}>
+            {canPayWithPoints && <InfoCard title={voucher.x_minimum_point} value={t('LoyaltyVouchers.points').toLocaleUpperCase()} />}
             {!!voucher.expiry_date && <InfoCard title={daysLeftUntil(voucher.expiry_date)} value={t('LoyaltyVouchers.daysLeft').toLocaleUpperCase()} />}
+            {rewardPointsEnabled && !!voucher.x_points_earn && <InfoCard title={`+${voucher.x_points_earn}`} value={t('LoyaltyVouchers.earn').toLocaleUpperCase()} titleColor={'#53C361'} />}
           </View>
 
           <InfoWithTitleBlock
@@ -141,18 +153,44 @@ const LoyaltyVoucherInfo = (props) => {
             icon={<DescriptionSvg color={colors.loyaltyPrimary} />}
           />
 
+          {canPayWithPoints && (
+            <RewardsPointsToggle
+              style={styles.rewardsPoints}
+              isChecked={isPointsActivated}
+              onToggleSwitch={toggleRewardsPoints}
+              priceInPoints={voucher.x_minimum_point}
+            />
+          )}
 
+          {payWithPoints ? (
+            <PointsTotal
+              priceInPoints={voucher.x_minimum_point}
+              availablePoints={points}
+              style={styles.total}
+            />
+          ) : (
+            <LoyaltyVoucherInfoTotal
+              style={styles.total}
+              discount={voucher.discount_value}
+              total={totalValue}
+              amount={amount || 0}
+              deliveryCharge={+amount > 200 ? 0 : voucher.delivery_charge || 0}
+              cash={voucher.cash}
+              pointsEarn={voucher.x_points_earn}
+              showRewards={rewardPointsEnabled}
+            />
+          )}
 
-          <LoyaltyVoucherInfoTotal
-            style={styles.total}
-            discount={voucher.discount_value}
-            total={totalValue}
-            amount={amount || 0}
-            deliveryCharge={+amount > 200 ? 0 : voucher.delivery_charge || 0}
-            cash={voucher.cash}
-          />
+          {rewardPointsEnabled && (
+            <Button
+              onPress={payWithPoints ? handleRedeemVoucher : handleOrderPress}
+              text={payWithPoints ? t("LoyaltyVouchers.redeem") : t("LoyaltyVouchers.order")}
+              style={styles.callBtn}
+              loading={loading}
+            />
+          )}
 
-          {voucher.x_phone && (
+          {voucher.x_phone && !payWithPoints && (
             <Button
               disabled={loading}
               onPress={handleCallPress}

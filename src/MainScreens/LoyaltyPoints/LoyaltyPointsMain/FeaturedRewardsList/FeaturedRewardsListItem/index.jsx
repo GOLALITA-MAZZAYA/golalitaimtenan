@@ -7,7 +7,7 @@ import { isRTL } from "../../../../../../utils";
 import { useTheme } from "../../../../../components/ThemeProvider";
 import { BALOO_BOLD, BALOO_REGULAR } from "../../../../../redux/types";
 
-const FeaturedRewardslistItem = ({ image, source, title, description, btnText, onPress }) => {
+const FeaturedRewardslistItem = ({ image, source, imageStyle, title, description, btnText, onPress }) => {
   const { isDark } = useTheme();
 
   return (
@@ -50,7 +50,7 @@ const FeaturedRewardslistItem = ({ image, source, title, description, btnText, o
       <View style={styles.imageWrapper}>
         {image && image}
         {source && (
-          <Image source={source} resizeMode="contain" style={styles.logo} />
+          <Image source={source} resizeMode="contain" style={[styles.logo, imageStyle]} />
         )}
       </View>
     </TouchableOpacity>

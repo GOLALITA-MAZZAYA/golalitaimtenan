@@ -10,8 +10,11 @@ import { isRTL } from "../../../../../utils";
 import { navigate } from "../../../../Navigation/RootNavigation";
 import { org } from "../../../../org/config";
 import VoucherCard from "./VoucherCard";
+import useRewardPointsEnabled from "../../../../hooks/useRewardPointsEnabled";
 
 const ListTab = ({ categoryId, onLeaveTab }) => {
+  const rewardPointsEnabled = useRewardPointsEnabled();
+
   useEffect(() => {
     return () => {
       onLeaveTab?.();
@@ -55,6 +58,8 @@ const ListTab = ({ categoryId, onLeaveTab }) => {
           expiringDate={timeLeft(item.expiry_date, language)}
           description={isAr ? item.name_arabic : item.name}
           onPress={() => handleItemPress(item)}
+          pointValue={rewardPointsEnabled ? item.x_minimum_point : undefined}
+          earnValue={rewardPointsEnabled ? item.x_points_earn : undefined}
           priceValue={item.voucher_amount}
         />
       )}

@@ -27,6 +27,11 @@ import InfoWithTitleBlock from "../../../components/InfoWithTitleBlock";
 import { useFocusEffect } from "@react-navigation/native";
 import store from "../../../redux/store";
 import { showMessage } from "react-native-flash-message";
+import FullScreenImageModal from "../../AllOffers/OfferInfo/components/FullScreenImageModal";
+import RewardsPointsToggle from "../common/RewardPointsToggle";
+import PointsTotal from "../common/PointsTotal";
+import useUserLoyaltyPoints from "../../../hooks/useUserLoyaltyPoints";
+import useRewardPointsEnabled from "../../../hooks/useRewardPointsEnabled";
 
 
 const { width } = Dimensions.get("screen");
@@ -39,6 +44,12 @@ const LoyaltyGiftCardInfo = (props) => {
   const { giftCard, filtersData } = props.route.params;
   const user = useSelector((state) => state.authReducer.user);
   const [loading, setLoading] = useState(false);
+  const [isImageOpen, setIsImageOpen] = useState(false);
+  const [isPointsActivated, toggleRewardsPoints] = useState(false);
+  const { points } = useUserLoyaltyPoints();
+  const rewardPointsEnabled = useRewardPointsEnabled();
+  const canPayWithPoints = rewardPointsEnabled && giftCard.x_minimum_point > 0;
+  const payWithPoints = canPayWithPoints && isPointsActivated;
   const dispatch = useDispatch();
 
   const [amount, setAmount] = useState(0);
@@ -175,16 +186,16 @@ const LoyaltyGiftCardInfo = (props) => {
           contentContainerStyle={styles.contentContainerStyle}
         >
 
-          <LoyaltyGiftCardSwiper url={giftCard.product_image} onImagePress={() => showImage(true)} />
+          <LoyaltyGiftCardSwiper url={giftCard.product_image} onImagePress={() => setIsImageOpen(true)} />
 
           <GiftInfoCard giftCard={giftCard} name={giftCard.name} validity={giftCard.validity_in_months} />
 
-          <Amount
+          {!payWithPoints && <Amount
             onSlidingComplete={onSlidingComplete}
             onIncrement={onIncrement}
             onDecrement={onDecrement}
             giftCardId={giftCard.id}
-          />
+          />}
 
           {giftCard.locations_url && <InfoWithTitleBlock
             style={styles.termsBlock}
@@ -202,23 +213,45 @@ const LoyaltyGiftCardInfo = (props) => {
           />
 
 
-          <Total
-                style={styles.total}
-                price={amount}
-                discount={0}
-                commission={getCommission(amount)}
-                total={amount + getCommission(amount)}
-              />
+          {canPayWithPoints && (
+            <RewardsPointsToggle
+              style={styles.rewardsPoints}
+              isChecked={isPointsActivated}
+              onToggleSwitch={toggleRewardsPoints}
+              priceInPoints={giftCard.x_minimum_point}
+            />
+          )}
 
-              <CommonButton
-                onPress={handlePaymentPress}
-                label={t("Vouchers.createOrderBtn")}
-                style={styles.paymentBtn}
-              />
+          {payWithPoints ? (
+            <PointsTotal
+              priceInPoints={giftCard.x_minimum_point}
+              availablePoints={points}
+              style={styles.total}
+            />
+          ) : (
+            <Total
+              style={styles.total}
+              price={amount}
+              discount={0}
+              commission={getCommission(amount)}
+              total={amount + getCommission(amount)}
+            />
+          )}
+
+          <CommonButton
+            onPress={payWithPoints ? handleRedeemPress : handlePaymentPress}
+            label={payWithPoints ? t("Vouchers.redeem") : t("Vouchers.createOrderBtn")}
+            style={styles.paymentBtn}
+          />
 
 
         </ScrollView>
         {loading && <FullScreenLoader absolutePosition />}
+        <FullScreenImageModal
+          visible={isImageOpen}
+          url={giftCard.product_image}
+          onClose={() => setIsImageOpen(false)}
+        />
       </SafeAreaView>
     </View>
   );

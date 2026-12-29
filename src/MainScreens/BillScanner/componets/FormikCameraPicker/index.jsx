@@ -1,5 +1,6 @@
-import React, { useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   StyleSheet,
   TouchableOpacity,
   View,
@@ -22,27 +23,65 @@ import RightArrowSvg from '../../../../assets/loyaltyPoints/arrowRightBig.svg';
 import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
 import { useTranslation } from 'react-i18next';
 import { isRTL } from '../../../../../utils';
+import CloseSvg from '../../../../assets/close_white.svg';
 import CameraSvg from '../../../../assets/loyaltyPoints/camera.svg';
 import GallerySvg from '../../../../assets/loyaltyPoints/gallery.svg';
-import Button from '../../../../components/Button';
 import {requestCameraPermission} from '../../../../helpers';
 
 
+
+// Full-size photos are slow to load and upload; this keeps a bill readable.
+const IMAGE_OPTIONS = {
+  mediaType: 'photo',
+  includeBase64: true,
+  maxWidth: 2000,
+  maxHeight: 2000,
+  quality: 0.8,
+};
+
+const pickImage = async source => {
+  try {
+    if (source === 'camera') {
+      const granted = await requestCameraPermission();
+      if (!granted) return undefined;
+    }
+
+    const result =
+      source === 'camera'
+        ? await launchCamera({ ...IMAGE_OPTIONS, saveToPhotos: true })
+        : await launchImageLibrary({ ...IMAGE_OPTIONS, selectionLimit: 1 });
+
+    return result?.assets?.[0]?.base64;
+  } catch (err) {
+    console.log(err, 'pick receipt image error');
+    return undefined;
+  }
+};
+
+const SNAP_POINTS = [700];
 
 const FormikCameraPicker = () => {
   const { isDark } = useTheme();
   const bottomSheetModalRef = useRef(null);
   const [selectedImage, setSelectedImage] = useState('');
+  const [picking, setPicking] = useState(false);
   const { t } = useTranslation();
 
-  const snapPoints = [700];
+  const pendingSourceRef = useRef(null);
+
+  // Must stay the same function: the sheet re-snaps open when onDismiss changes.
+  const dismissHandlerRef = useRef(null);
+  const handleSheetDismiss = useCallback(() => dismissHandlerRef.current?.(), []);
 
   const showModal = () => {
     bottomSheetModalRef.current?.present();
   };
 
-  const hideModal = () => {
-    bottomSheetModalRef.current?.close();
+  // The camera/gallery opens from onDismiss, once the sheet is fully closed.
+  // Closing it on the way back instead can leave it stuck open.
+  const closeSheetThenOpen = source => {
+    pendingSourceRef.current = source;
+    bottomSheetModalRef.current?.dismiss();
   };
 
 
@@ -52,12 +91,27 @@ const FormikCameraPicker = () => {
   return (
     <View style={styles.wrapper}>
       <Field name={name}>
-        {({ field: { value }, form: { setFieldValue, errors } }) => {
+        {({ field: { value }, form: { setFieldValue, errors, submitCount } }) => {
+          dismissHandlerRef.current = async () => {
+            const source = pendingSourceRef.current;
+            pendingSourceRef.current = null;
+            if (!source) return;
+
+            setPicking(true);
+            const base64Image = await pickImage(source);
+            setPicking(false);
+            if (!base64Image) return;
+
+            setSelectedImage(base64Image);
+            setFieldValue(name, base64Image);
+          };
+
           return (
             //@ts-ignore
             <>
               <TouchableOpacity
                 onPress={showModal}
+                disabled={picking}
                 style={[
                   styles.select,
                   {backgroundColor: colors.loyaltyCardBackground, flexDirection: isRtl ? 'row-reverse': 'row', borderColor: colors.loyaltyMainBorder},
@@ -65,9 +119,11 @@ const FormikCameraPicker = () => {
               >
 
                 <View style={[styles.scanIconBlock,{backgroundColor: colors.loyaltyPrimaryIconBackground}]} >
-                {!selectedImage && <ScanSvg color={colors.loyaltyPrimary} height={24} width={24}/>}
+                {picking && <ActivityIndicator color={colors.loyaltyPrimary} />}
 
-                {selectedImage && (
+                {!picking && !selectedImage && <ScanSvg color={colors.loyaltyPrimary} height={24} width={24}/>}
+
+                {!picking && !!selectedImage && (
                   <View
                   >
                     <Image
@@ -88,16 +144,12 @@ const FormikCameraPicker = () => {
                         setSelectedImage('');
                         setFieldValue(name, '');
                       }}
-                      style={styles.removeText}
+                      style={styles.removeButton}
+                      hitSlop={10}
+                      accessibilityRole="button"
+                      accessibilityLabel={t('BillScanner.remove')}
                     >
-                      <TypographyText
-                        textColor={'#FF406E'}
-                        size={14}
-                        title={t('BillScanner.remove')}
-                        numberOfLines={1}
-                        style={styles.removeImageText}
-                        font={BALOO_2}
-                      />
+                      <CloseSvg width={10} height={10} />
                     </TouchableOpacity>
                   </View>
                 )}
@@ -134,7 +186,8 @@ const FormikCameraPicker = () => {
                     <BottomSheetModal
                       key="camera-type-select"
                       ref={bottomSheetModalRef}
-                      snapPoints={snapPoints}
+                      snapPoints={SNAP_POINTS}
+                      onDismiss={handleSheetDismiss}
                       backgroundStyle={{
                         backgroundColor: colors.loyaltyCameraModalBackground,
                         borderRadius: 52,
@@ -161,28 +214,7 @@ const FormikCameraPicker = () => {
                           />
                           <View style={styles.rowContainer}>
                             <TouchableOpacity
-                              onPress={async () => {
-                                try {
-                                const granted = await requestCameraPermission();
-                                if (!granted) return;
-                                console.log('here')
-                                const result = await launchCamera({
-                                  saveToPhotos: true,
-                                  mediaType: 'photo',
-                                  includeBase64: true,
-                                });
-
-                                const base64Image = result?.assets?.[0]?.base64;
-
-                                if (!base64Image) {
-                                  return;
-                                }
-                                setSelectedImage(base64Image);
-
-                              }catch(err){
-                                console.log(err,'launch camera error')
-                              }
-                              }}
+                              onPress={() => closeSheetThenOpen('camera')}
                               style={styles.btnWrapper}
                             >
                               <View style={[styles.button,{backgroundColor: colors.loyaltyCameraIconBackground}]}>
@@ -197,21 +229,7 @@ const FormikCameraPicker = () => {
                               />
                             </TouchableOpacity>
                             <TouchableOpacity
-                              onPress={async () => {
-                                const result = await launchImageLibrary({
-                                  selectionLimit: 1,
-                                  mediaType: 'photo',
-                                  includeBase64: true,
-                                });
-
-                                const base64Image = result?.assets?.[0]?.base64;
-
-                                if (!base64Image) {
-                                  return;
-                                }
-
-                                setSelectedImage(base64Image);
-                              }}
+                              onPress={() => closeSheetThenOpen('gallery')}
                               style={styles.btnWrapper}
                             >
                               <View style={[styles.button,{backgroundColor: colors.loyaltyCameraIconBackground}]}>
@@ -227,19 +245,13 @@ const FormikCameraPicker = () => {
                             </TouchableOpacity>
                           </View>
 
-
-                          <Button primary text={t('BillScanner.upload')} style={styles.submitBtn} onPress={() => {
-                            setFieldValue(name, selectedImage);
-                            hideModal();
-                          }}
-                          />
                         </View>
                       </BottomSheetView>
                     </BottomSheetModal>
                   </View>
                 </BottomSheetModalProvider>
               </Portal>
-              {errors?.['bill_image'] && (
+              {submitCount > 0 && errors?.['bill_image'] && (
                 <TypographyText
                   title={errors?.['bill_image']}
                   textColor={'#FF406E'}
@@ -259,10 +271,6 @@ const styles = StyleSheet.create({
   title: { 
     fontWeight: '700',
     marginTop: 33
-  },
-  submitBtn: {
-    alignSelf: 'stretch',
-    marginTop: 37
   },
   scanIconBlock: {
      height: 56,
@@ -355,15 +363,14 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     borderWidth: 1,
   },
-  removeImageText: {
-    marginLeft: 10,
-    fontWeight: '700',
-  },
-  removeText: {
+  removeButton: {
     position: 'absolute',
-    bottom: 0,
-    width: 56,
-    height: 56,
+    top: -8,
+    right: -8,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: '#FF406E',
     justifyContent: 'center',
     alignItems: 'center'
   }

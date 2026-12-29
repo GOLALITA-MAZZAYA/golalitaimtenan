@@ -4,8 +4,9 @@ import Image from "../../../../components/AppImage";
 import { TypographyText } from '../../../../components/Typography';
 import { colors } from '../../../../components/colors';
 import { BALOO_2 } from '../../../../redux/types';
+import RewardCategoryIcon from '../RewardCategoryIcon';
 
-const RedeemGridCard = ({ icon, onPress, title, isDark, style }) => {
+const RedeemGridCard = ({ icon, iconUrl, onPress, title, isDark, style }) => {
   return (
     <TouchableOpacity
       onPress={onPress}
@@ -20,11 +21,15 @@ const RedeemGridCard = ({ icon, onPress, title, isDark, style }) => {
       ]}
     >
       <View style={styles.iconWrapper}>
-        <Image
-          source={typeof icon === 'string' ? { uri: icon } : icon}
-          style={styles.icon}
-          contentFit="contain"
-        />
+        {iconUrl ? (
+          <RewardCategoryIcon iconUrl={iconUrl} size={46} isDark={isDark} />
+        ) : (
+          <Image
+            source={typeof icon === 'string' ? { uri: icon } : icon}
+            style={styles.icon}
+            contentFit="contain"
+          />
+        )}
       </View>
 
       <TypographyText

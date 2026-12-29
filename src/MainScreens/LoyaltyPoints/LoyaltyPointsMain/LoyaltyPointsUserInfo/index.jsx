@@ -19,7 +19,7 @@ import { BALOO_2, BALOO_BOLD, BALOO_REGULAR } from "../../../../redux/types";
 const LoyaltyPointsUserInfo = () => {
   const user = useSelector(userSelector);
   const { t } = useTranslation();
-  const { points } = useUserLoyaltyPoints();
+  const { points, loading, error } = useUserLoyaltyPoints();
   const { isDark } = useTheme();
 
   const handleScanPress = () => {
@@ -29,7 +29,7 @@ const LoyaltyPointsUserInfo = () => {
   };
 
   const handleInfoPress = () => {
-    navigate('loyaltyPoints-info');
+    navigate('BillScannerHoToUse');
   };
 
   return (
@@ -60,7 +60,8 @@ const LoyaltyPointsUserInfo = () => {
         >
           <View style={[styles.balanceRow, { flexDirection: isRTL() ? 'row-reverse' : 'row' }]}>
             <TypographyText
-              title={points ?? 0}
+              // A dash means the balance is loading or couldn't be fetched, not zero.
+              title={loading || error ? '–' : points}
               textColor={isDark ? colors.mainDarkMode : colors.darkBlue}
               size={40}
               font={BALOO_BOLD}

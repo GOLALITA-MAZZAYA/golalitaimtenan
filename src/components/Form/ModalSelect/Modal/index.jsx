@@ -42,17 +42,18 @@ const Modal = props => {
     onDismiss,
     numColumns = 1,
   } = props;
-  const [visible, setVisible] = useState(false);
   const [value, setValue] = useState([]);
   const { t, i18n } = useTranslation();
   const [search, setSearch] = useState('');
 
   const { isDark } = useTheme();
 
-  console.log(options,'options')
   // ref
   const bottomSheetModalRef = useRef(null);
   const hasAutoOpenedRef = useRef(false);
+  const pendingSubmitRef = useRef(null);
+  const onSubmitRef = useRef(onSubmit);
+  onSubmitRef.current = onSubmit;
 
   // variables
   const snapPoints = useMemo(() => ['1%','100%'], []);
@@ -63,7 +64,22 @@ const Modal = props => {
   }, []);
 
   const handlePresentModalclose = useCallback(() => {
-    bottomSheetModalRef.current?.close();
+    bottomSheetModalRef.current?.dismiss();
+  }, []);
+
+  // Submit only once the sheet is gone. Submitting re-renders the screen, and a
+  // re-render while the sheet is unmounting adds it back, so it opens again.
+  const closeThenSubmit = (...args) => {
+    pendingSubmitRef.current = args;
+    handlePresentModalclose();
+  };
+
+  const handleSheetDismiss = useCallback(() => {
+    const args = pendingSubmitRef.current;
+    pendingSubmitRef.current = null;
+    if (args) {
+      onSubmitRef.current(...args);
+    }
   }, []);
 
   const handleTitleClosePress = () => {
@@ -88,7 +104,6 @@ const Modal = props => {
   const handleSheetChanges = useCallback(index => {
     if (!index) {
       handlePresentModalclose();
-      setVisible(false);
     }
   }, []);
 
@@ -103,20 +118,15 @@ const Modal = props => {
   }, [propsValue]);
 
   const onOk = () => {
-    handlePresentModalclose();
-    setVisible(false);
-
     const item = options.find(o => o.value === value);
 
-    onSubmit(value, item);
+    closeThenSubmit(value, item);
   };
 
   const handleClearPress = () => {
-    handlePresentModalclose();
-    setVisible(false);
     setValue(single ? undefined : []);
 
-    onSubmit(undefined, undefined, { cleared: true });
+    closeThenSubmit(undefined, undefined, { cleared: true });
   };
 
   const handleClosePress = () => {
@@ -129,7 +139,6 @@ const Modal = props => {
   };
 
   const handleSearchChange = text => {
-    console.log('hrere')
     setSearch(text);
   };
 
@@ -137,7 +146,6 @@ const Modal = props => {
     return options.filter(item => item.label.includes(search));
   });
 
-  console.log(search,'search')
 
 
   const renderBody = () => (
@@ -207,6 +215,7 @@ const Modal = props => {
               enableDynamicSizing={false}
               enablePanDownToClose={false}
               onChange={handleSheetChanges}
+              onDismiss={handleSheetDismiss}
               backgroundStyle={{
                 backgroundColor: isDark ? colors.darkBlue : colors.white,
               }}

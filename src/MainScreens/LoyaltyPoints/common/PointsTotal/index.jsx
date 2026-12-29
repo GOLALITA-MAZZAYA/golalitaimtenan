@@ -17,7 +17,7 @@ const PointsTotal = ({ priceInPoints, availablePoints = 0, style }) => {
           font={BALOO_2}
         />
         <TypographyText
-          title={`${"availablePoints"} ${t("Vouchers.points")}`}
+          title={`${availablePoints} ${t("Vouchers.points")}`}
           textColor={colors.loyaltyTextMainTitle}
           size={16}
           font={BALOO_2}

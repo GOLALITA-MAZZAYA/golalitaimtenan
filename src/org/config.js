@@ -109,7 +109,7 @@ export const org = {
         loyaltyMainBorder: 'transparent',
         loyaltyBtnTextPrimary: "#fff",
         loyaltyBtnTextRegular: "#a29475",
-        loyaltyBackground: "#000",
+        loyaltyBackground: "#fff",
         loyaltyPrimary: "#a29475",
         loyaltySecondary: "#B1B1B4",
         loyaltySecondary2: "#2E2E2E",

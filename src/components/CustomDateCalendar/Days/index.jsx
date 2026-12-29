@@ -14,12 +14,13 @@ import {
   isSameDay,
   startOfDay,
   isBefore,
+  isAfter,
 } from 'date-fns'
 import {colors} from "../../colors";
 
 const MUTED = '#777'
 
-const Days = ({currentMonth, selectedDate, setSelectedDate, cellSize=48, width=333}) => {
+const Days = ({currentMonth, selectedDate, setSelectedDate, cellSize=48, width=333, pastOnly=false}) => {
 
       const days = useMemo(() => {
         const start = startOfWeek(startOfMonth(currentMonth))
@@ -42,16 +43,16 @@ const Days = ({currentMonth, selectedDate, setSelectedDate, cellSize=48, width=3
           const isSelected = isSameDay(item, selectedDate)
           const isCurrentMonth = isSameMonth(item, currentMonth);
           const today = startOfDay(new Date())
-          const isPast = isBefore(item, today)
+          const isBlocked = pastOnly ? isAfter(item, today) : isBefore(item, today)
 
           return (
             <TouchableOpacity
               style={[
                 styles.dayCell,
                 {height: cellSize, width: cellSize},
-                isPast && { opacity: 0.3 }
+                isBlocked && { opacity: 0.3 }
               ]}
-              disabled={!isCurrentMonth || isPast}
+              disabled={!isCurrentMonth || isBlocked}
               onPress={() => setSelectedDate(item)}
             >
                 <View style={isSelected && {backgroundColor: colors.loyaltyPrimary, ...styles.selectedText}}>

@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 const LoyaltyVoucherInfoTotal = (props) => {
   const { t } = useTranslation();
 
-  const { amount = 0, deliveryCharge, bankCharge, style, total, cash } = props;
+  const { amount = 0, deliveryCharge, bankCharge, style, total, cash, pointsEarn, showRewards = false } = props;
 
   const renderValue = (item) => {
     if (!item.value) {
@@ -53,6 +53,11 @@ const LoyaltyVoucherInfoTotal = (props) => {
         value: `${bankCharge?.toFixed(2)} QAR`,
         visible: bankCharge > 0,
       },
+      {
+        title: t("Vouchers.pointsEarn"),
+        value: pointsEarn,
+        visible: showRewards && !!pointsEarn,
+      },
     ];
   } else {
     config = [
@@ -73,7 +78,14 @@ const LoyaltyVoucherInfoTotal = (props) => {
 
   return (
     <View style={[style,styles.mainWrapper,{backgroundColor: colors.loyaltyCardBackground, borderColor: colors.loyaltyMainBorder}]}>
-      <View style={styles.wrapper}>{filteredConfig.map(renderValue)}</View>
+      <View style={[styles.wrapper, showRewards && [styles.divider, { borderBottomColor: colors.loyaltyTextSecondary }]]}>
+        {filteredConfig.map(renderValue)}
+      </View>
+      {showRewards && renderValue({
+        title: t("Vouchers.orderTotal"),
+        value: `${(total || 0).toFixed(2)} QAR`,
+        isTotal: true,
+      })}
     </View>
   );
 };
@@ -87,6 +99,9 @@ const styles = StyleSheet.create({
   },
   wrapper: {
     paddingBottom: 10
+  },
+  divider: {
+    borderBottomWidth: 1,
   },
   itemWrapper: {
     flexDirection: "row",

@@ -4,7 +4,7 @@ import {colors} from "../../colors";
 import {TypographyText} from "../../Typography";
 import {BALOO_2} from "../../../redux/types";
 
-const Years = ({currentMonth, setCurrentMonth, setMode, setYear}) => {
+const Years = ({currentMonth, setCurrentMonth, setMode, setYear, pastOnly = false}) => {
 
     const years = useMemo(() => {
         const currentYear = currentMonth.getFullYear();
@@ -22,19 +22,22 @@ const Years = ({currentMonth, setCurrentMonth, setMode, setYear}) => {
               renderItem={({ item }) => {
                 const isSelected = item === currentMonth.getFullYear();
                 const currentYear = new Date().getFullYear();
-                const isPastYear = item < currentYear;
+                const isBlocked = pastOnly ? item > currentYear : item < currentYear;
                 
         
                 return (
                   <TouchableOpacity
-                    disabled={isPastYear}
+                    disabled={isBlocked}
                     style={[
                       styles.pickerCell,
                       isSelected && {backgroundColor: colors.loyaltyPrimary},
-                      isPastYear && { opacity: 0.3 }
+                      isBlocked && { opacity: 0.3 }
                     ]}
                     onPress={() => {
-                      setCurrentMonth(setYear(currentMonth, item))
+                      const next = setYear(currentMonth, item);
+                      const today = new Date();
+                      // e.g. from December last year to this year in March
+                      setCurrentMonth(pastOnly && next > today ? today : next)
                       setMode('calendar')
                     }}
                   >

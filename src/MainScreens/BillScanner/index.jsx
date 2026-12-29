@@ -1,7 +1,6 @@
 import { useTranslation } from "react-i18next";
 import MainLayout from "../../components/MainLayout";
 import {
-  Dimensions,
   Linking,
   Platform,
   StyleSheet,
@@ -22,9 +21,8 @@ import AsyncFormikMerchantSelect from "./componets/AsyncFormikMerchantSelect";
 import FormikCameraPicker from "./componets/FormikCameraPicker";
 import FormikDatePickers from "./componets/FormikDatePickers";
 import FormikTextInput from "../../components/Formik/FormikTextInput";
-import FullScreenLoader from "../../components/Loaders/FullScreenLoader";
 import { showMessage } from "react-native-flash-message";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   getCurrentLocation,
   requestLocationPermission,
@@ -36,6 +34,7 @@ import {colors} from "../../components/colors";
 import CustomCalendar from "../../components/CustomDateCalendar";
 import FormikDiscountAndAmount from "./componets/FormikDiscountAndAmount";
 import CustomInput from "../../components/Form/CustomInput";
+import { isFutureBill } from "./billDateTime";
 import FlagModal from "../../components/FlagModal/FlagModal";
 import CustomPhoneInput from "../../components/Form/CustomPhoneInput";
 
@@ -49,15 +48,22 @@ const BillScanner = ({ navigation }) => {
   const { t } = useTranslation();
   const user = useSelector(userSelector);
   const [loading, setLoading] = useState(false);
+  const savingRef = useRef(false);
 
   const handleSubmit = async (values) => {
+    // A ref, so a quick second tap can't send the bill twice.
+    if (savingRef.current) return;
+    savingRef.current = true;
+    // Start before getting the location, which can take up to 15 seconds.
+    setLoading(true);
+
     try {
       const status = await requestLocationPermission();
 
       if (status !== "granted") {
         showMessage({
           type: "danger",
-          message: typeof err === "string" ? err : t("General.error"),
+          message: t("General.error"),
         });
 
         setTimeout(() => {
@@ -67,6 +73,7 @@ const BillScanner = ({ navigation }) => {
           }
           Linking.openSettings();
         }, 3000);
+        return;
       }
 
       const location = await getCurrentLocation();
@@ -81,8 +88,6 @@ const BillScanner = ({ navigation }) => {
       if (!geo_latitude || !geo_longitude) {
         throw "You need to allow location permission";
       }
-
-      setLoading(true);
 
       const params = {
         customer_name: user.name,
@@ -110,9 +115,10 @@ const BillScanner = ({ navigation }) => {
         message: t("BillScanner.saveSuccess"),
       });
 
-      setTimeout(() => {
+      // The message stays on screen. Skip if the user has already left.
+      if (navigation.isFocused()) {
         navigation.goBack();
-      }, 3000);
+      }
     } catch (err) {
       console.log(err, "err");
       showMessage({
@@ -120,6 +126,7 @@ const BillScanner = ({ navigation }) => {
         message: typeof err === "string" ? err : t("General.error"),
       });
     } finally {
+      savingRef.current = false;
       setLoading(false);
     }
   };
@@ -164,8 +171,20 @@ const BillScanner = ({ navigation }) => {
               )
               .required(t("Login.required"))
               .notOneOf([0], t("Login.required")),
-            date: Yup.string().required(t("Login.required")),
-            time: Yup.string().required(t("Login.required")),
+            date: Yup.string()
+              .required(t("Login.required"))
+              .test(
+                "bill date not in the future",
+                t("BillScanner.futureDateTime"),
+                (value) => !isFutureBill(value)
+              ),
+            time: Yup.string()
+              .required(t("Login.required"))
+              .test(
+                "bill time not in the future",
+                t("BillScanner.futureDateTime"),
+                (value, context) => !isFutureBill(context.parent.date, value)
+              ),
           })}
           onSubmit={handleSubmit}
         >
@@ -242,6 +261,7 @@ const BillScanner = ({ navigation }) => {
                   <CommonButton
                     onPress={handleSubmit}
                     label={t("BillScanner.save")}
+                    loading={loading}
                     style={styles.save}
                   />
                 </ScrollView>
@@ -250,20 +270,11 @@ const BillScanner = ({ navigation }) => {
           }}
         </Formik>
       </MainLayout>
-      {loading && <FullScreenLoader style={styles.loader} />}
     </>
   );
 };
 
 const styles = StyleSheet.create({
-  loader: {
-    position: "absolute",
-    width: Dimensions.get("screen").width,
-    height: Dimensions.get("screen").height,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: "rgba(0,0,0,0.2)",
-  },
   contentContainerStyle: {
     paddingBottom: 80
   },

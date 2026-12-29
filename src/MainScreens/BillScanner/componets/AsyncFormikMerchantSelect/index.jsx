@@ -42,7 +42,7 @@ const AsyncFormikMerchantSelect = () => {
 
       return (
         <Field name={name}>
-              {({ field: { value }, form: { errors } }) => {
+              {({ field: { value }, form: { errors, submitCount } }) => {
           return (
             <>
           <TouchableOpacity onPress={openModal}  style={[styles.select,{flexDirection: isRtl ? 'row-reverse': 'row', backgroundColor: colors.loyaltyCardBackground, borderColor: colors.loyaltyMainBorder}]}>
@@ -67,7 +67,7 @@ const AsyncFormikMerchantSelect = () => {
                   </View>
             </TouchableOpacity>
               
-                   {errors[name] && (
+                   {submitCount > 0 && errors[name] && (
                         <TypographyText
                           title={errors[name]}
                           textColor={"#FF406E"}
@@ -99,7 +99,7 @@ const AsyncFormikMerchantSelect = () => {
         />
 
         <ModalSelect
-           modalKeyName={'gift-cards-categories'}
+           modalKeyName={'bill-scanner-merchants'}
            onSubmit={handleSubmit}
            fetchData={getMerchants}
            renderSelect={renderSelect}

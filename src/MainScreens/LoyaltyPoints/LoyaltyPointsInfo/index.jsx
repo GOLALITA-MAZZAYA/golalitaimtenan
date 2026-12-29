@@ -103,6 +103,7 @@ const LoyaltyPointsInfo = () => {
         <FlatList 
           showsVerticalScrollIndicator={false}
           data={data}
+          contentContainerStyle={styles.contentContainerStyle}
           keyExtractor={(item) => item.title}
           ListHeaderComponent={() => (
             <>
@@ -128,15 +129,15 @@ const LoyaltyPointsInfo = () => {
 
 const styles = StyleSheet.create({
     contentStyle: {
-      flexGrow: 1,
-      paddingBottom: 180,
+      flex: 1,
       paddingHorizontal: 20
     },
     list: {
       marginTop: 20
     },
     contentContainerStyle: {
-       marginHorizontal: 20,
+       // Space for the tab bar. Must be on the list's content: on the wrapper
+       // it cuts the list off and leaves a blank area below it.
        paddingBottom: 160
     },
     title: {

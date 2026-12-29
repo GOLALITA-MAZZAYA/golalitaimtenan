@@ -22,7 +22,7 @@ const MONTHS_AR = [
 
 
 
-const Months = ({currentMonth, setCurrentMonth, setMode}) => {
+const Months = ({currentMonth, setCurrentMonth, setMode, pastOnly = false}) => {
     const isRtl = isRTL();
 
     const data = isRtl ?  MONTHS_AR: MONTHS;
@@ -40,16 +40,19 @@ const Months = ({currentMonth, setCurrentMonth, setMode}) => {
 
         const isPastMonth = currentMonth.getFullYear() < today.getFullYear() || (isSameYear(currentMonth, today) && index < today.getMonth())
 
+        const isFutureMonth = currentMonth.getFullYear() > today.getFullYear() || (isSameYear(currentMonth, today) && index > today.getMonth())
+        const isBlocked = pastOnly ? isFutureMonth : isPastMonth
+
         return (
           <TouchableOpacity
             style={[
               styles.pickerCell,
               isSelected && {backgroundColor: colors.loyaltyPrimary},
-              isPastMonth && {opacity: 0.3}
+              isBlocked && {opacity: 0.3}
             ]}
-            disabled={isPastMonth}
+            disabled={isBlocked}
             onPress={() => {
-              if (!isPastMonth) {
+              if (!isBlocked) {
                 setCurrentMonth(setMonth(currentMonth, index))
                 setMode('calendar')
               }

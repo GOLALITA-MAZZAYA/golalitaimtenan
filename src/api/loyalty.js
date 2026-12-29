@@ -49,14 +49,13 @@ export const getUserPoints = async () => {
 };
 
 export const getLoyaltyCategories = async () => {
-  const res = await instance.post("/public/app/loyalty_categories", {
+  const res = await instance.post("/public/app/loyalty_categories/v2", {
     jsonrpc: "2.0",
     method: "call",
     params: {
       app: org.code,
     },
   });
-  console.log('getLoyaltyCategories ress', res.data);
   if (!res.data?.result?.success) {
     throw new Error("Failed to fetch loyalty categories");
   }
